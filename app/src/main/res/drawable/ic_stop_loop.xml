@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 停止循环图标 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    
+    <!-- 循环箭头 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,4V1L8,5l4,4V6c3.31,0 6,2.69 6,6 0,1.01 -0.25,1.97 -0.7,2.8l1.46,1.46C16.97,15.73 18,14.08 18,12c0,-3.31 -2.69,-6 -6,-6z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,18c-3.31,0 -6,-2.69 -6,-6 0,-1.01 0.25,-1.97 0.7,-2.8L5.24,7.74C6.03,8.27 5,9.92 5,12c0,3.31 2.69,6 6,6v3l4,-4 -4,-4v3z"/>
+    
+    <!-- 停止符号 (X) -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:pathData="M14,10L10,14M10,10L14,14"/>
+</vector>

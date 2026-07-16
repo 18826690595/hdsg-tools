@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 悬浮窗配置对话框 -->
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_control_panel"
+    android:padding="16dp"
+    android:layout_margin="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- 标题 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="脚本配置"
+            android:textSize="18sp"
+            android:textColor="@color/text_primary"
+            android:textStyle="bold"/>
+
+        <!-- 日常任务分组 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="日常任务"
+            android:textSize="14sp"
+            android:textColor="@color/primary"
+            android:layout_marginTop="16dp"/>
+
+        <CheckBox
+            android:id="@+id/cbClaimEmail"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="领取邮件"
+            android:textSize="14sp"
+            android:checked="true"/>
+
+        <CheckBox
+            android:id="@+id/cbClaimIdleReward"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="领取挂机奖励"
+            android:textSize="14sp"
+            android:checked="true"/>
+
+        <CheckBox
+            android:id="@+id/cbArena"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="竞技场"
+            android:textSize="14sp"
+            android:checked="true"/>
+
+        <!-- 活动分组 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="活动任务"
+            android:textSize="14sp"
+            android:textColor="@color/primary"
+            android:layout_marginTop="16dp"/>
+
+        <CheckBox
+            android:id="@+id/cbHongyun"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="天降鸿运"
+            android:textSize="14sp"
+            android:checked="true"/>
+
+        <CheckBox
+            android:id="@+id/cbShenmo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="傲世神魔"
+            android:textSize="14sp"
+            android:checked="true"/>
+
+        <CheckBox
+            android:id="@+id/cbZhulu"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="逐鹿中原"
+            android:textSize="14sp"
+            android:checked="true"/>
+
+        <CheckBox
+            android:id="@+id/cbHuangbang"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="奋揭皇榜"
+            android:textSize="14sp"
+            android:checked="true"/>
+
+        <CheckBox
+            android:id="@+id/cbBogu"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="博古通今"
+            android:textSize="14sp"
+            android:checked="true"/>
+
+        <!-- 副本分组 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="副本任务"
+            android:textSize="14sp"
+            android:textColor="@color/primary"
+            android:layout_marginTop="16dp"/>
+
+        <CheckBox
+            android:id="@+id/cbDungeonElite"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="精英副本"
+            android:textSize="14sp"
+            android:checked="true"/>
+
+        <!-- 循环运行配置 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="运行模式"
+            android:textSize="14sp"
+            android:textColor="@color/primary"
+            android:layout_marginTop="16dp"/>
+
+        <CheckBox
+            android:id="@+id/cbLoopRun"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="循环运行"
+            android:textSize="14sp"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="8dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="循环间隔(秒)："
+                android:textSize="14sp"/>
+
+            <EditText
+                android:id="@+id/etLoopInterval"
+                android:layout_width="80dp"
+                android:layout_height="wrap_content"
+                android:text="60"
+                android:inputType="number"
+                android:textSize="14sp"/>
+        </LinearLayout>
+
+        <!-- 按钮 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="20dp"
+            android:gravity="end">
+
+            <Button
+                android:id="@+id/btnCancel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="取消"
+                android:textSize="14sp"/>
+
+            <Button
+                android:id="@+id/btnSave"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="保存"
+                android:textSize="14sp"/>
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>

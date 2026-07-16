@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 副本挑战项布局 -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingVertical="8dp"
+    android:paddingHorizontal="4dp"
+    android:gravity="center_vertical"
+    android:background="?attr/selectableItemBackground">
+
+    <!-- 复选框 -->
+    <CheckBox
+        android:id="@+id/checkbox"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:buttonTint="@color/accent"
+        android:scaleX="0.85"
+        android:scaleY="0.85"/>
+
+    <!-- 副本名称 -->
+    <TextView
+        android:id="@+id/tvDungeonName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="8dp"
+        android:textSize="14sp"
+        android:textColor="@color/text_primary"
+        android:maxLines="1"
+        android:ellipsize="end"
+        tools:text="试炼之塔"/>
+
+    <!-- 次数输入框 -->
+    <EditText
+        android:id="@+id/etCount"
+        android:layout_width="60dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="8dp"
+        android:inputType="number"
+        android:text="10"
+        android:textSize="13sp"
+        android:gravity="center"
+        android:background="@drawable/bg_edit_text"
+        android:maxLength="3"
+        android:hint="次数"
+        android:textColorHint="@color/text_hint"/>
+
+    <!-- 次数标签 -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:text="次"
+        android:textSize="12sp"
+        android:textColor="@color/text_secondary"/>
+
+</LinearLayout>

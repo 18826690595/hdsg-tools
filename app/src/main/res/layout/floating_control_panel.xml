@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 悬浮窗控制面板 -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_control_panel"
+    android:padding="12dp"
+    android:elevation="8dp">
+
+    <!-- 状态显示 -->
+    <TextView
+        android:id="@+id/tvStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="等待运行"
+        android:textSize="14sp"
+        android:textColor="@color/text_primary"/>
+
+    <!-- 运行模式显示 -->
+    <TextView
+        android:id="@+id/tvRunMode"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textSize="12sp"
+        android:textColor="@color/text_secondary"
+        android:layout_marginTop="4dp"/>
+
+    <!-- 控制按钮 -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="8dp">
+
+        <!-- 开始按钮 -->
+        <ImageButton
+            android:id="@+id/btnPlay"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_button_circle"
+            android:src="@drawable/ic_play"
+            android:tint="@color/white"
+            android:contentDescription="开始"/>
+
+        <!-- 停止按钮 -->
+        <ImageButton
+            android:id="@+id/btnStop"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_button_circle_red"
+            android:src="@drawable/ic_stop"
+            android:tint="@color/white"
+            android:contentDescription="停止"
+            android:visibility="gone"/>
+
+        <!-- 停止循环按钮 -->
+        <ImageButton
+            android:id="@+id/btnStopLoop"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_button_circle_orange"
+            android:src="@drawable/ic_stop_loop"
+            android:tint="@color/white"
+            android:contentDescription="停止循环"
+            android:visibility="gone"/>
+
+        <!-- 配置按钮 -->
+        <ImageButton
+            android:id="@+id/btnConfig"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_button_circle_gray"
+            android:src="@android:drawable/ic_menu_preferences"
+            android:tint="@color/white"
+            android:contentDescription="配置"/>
+
+        <!-- 返回按钮 -->
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_button_circle_gray"
+            android:src="@drawable/ic_back"
+            android:tint="@color/white"
+            android:contentDescription="返回"/>
+
+    </LinearLayout>
+
+</LinearLayout>

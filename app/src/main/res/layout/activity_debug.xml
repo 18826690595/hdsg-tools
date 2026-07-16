@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- 标题 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="调试工具"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="@color/primary"
+            android:gravity="center"
+            android:paddingBottom="16dp"/>
+
+        <!-- 截图区域 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="截图功能"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:paddingTop="8dp"/>
+
+        <!-- 全屏截图按钮 -->
+        <Button
+            android:id="@+id/btn_screenshot"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="截取当前屏幕"
+            android:background="@color/primary"
+            android:textColor="@android:color/white"/>
+
+        <!-- 截图预览容器（包含选区层） -->
+        <FrameLayout
+            android:id="@+id/fl_screenshot_container"
+            android:layout_width="match_parent"
+            android:layout_height="250dp"
+            android:background="#EEEEEE"
+            android:layout_marginTop="8dp">
+
+            <ImageView
+                android:id="@+id/iv_screenshot"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitCenter"
+                android:contentDescription="截图预览"/>
+
+            <!-- 区域选择层 -->
+            <com.gameauto.view.SelectionView
+                android:id="@+id/selection_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"/>
+
+        </FrameLayout>
+
+        <!-- 选区信息 -->
+        <TextView
+            android:id="@+id/tv_selection_info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="提示：截图后在预览图上拖动选择区域"
+            android:textSize="12sp"
+            android:textColor="#666666"
+            android:paddingTop="4dp"/>
+
+        <!-- 文件名输入 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
+
+            <EditText
+                android:id="@+id/et_filename"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:hint="文件名（如：btn_home）"
+                android:inputType="text"
+                android:background="@drawable/bg_edit_text"
+                android:padding="8dp"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:text=".png"
+                android:textSize="14sp"
+                android:gravity="center_vertical"
+                android:padding="8dp"/>
+
+        </LinearLayout>
+
+        <!-- 保存按钮 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
+
+            <!-- 保存选中区域 -->
+            <Button
+                android:id="@+id/btn_save_selection"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="保存选中区域"
+                android:background="@color/accent"
+                android:textColor="@android:color/white"
+                android:layout_marginEnd="8dp"/>
+
+            <!-- 清除选区 -->
+            <Button
+                android:id="@+id/btn_clear_selection"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="清除选区"
+                android:background="#CCCCCC"
+                android:textColor="@android:color/black"/>
+
+        </LinearLayout>
+
+        <!-- 截图保存路径 -->
+        <TextView
+            android:id="@+id/tv_screenshot_info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="保存路径：/Android/data/com.gameauto/files/Pictures/templates/"
+            android:textSize="11sp"
+            android:textColor="#888888"
+            android:paddingTop="4dp"/>
+
+        <!-- 坐标点击区域 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="坐标点击"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:paddingTop="16dp"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/et_coords_x"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:hint="X坐标"
+                android:inputType="number"
+                android:background="@drawable/bg_edit_text"
+                android:padding="8dp"
+                android:layout_marginEnd="8dp"/>
+
+            <EditText
+                android:id="@+id/et_coords_y"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:hint="Y坐标"
+                android:inputType="number"
+                android:background="@drawable/bg_edit_text"
+                android:padding="8dp"/>
+
+            <Button
+                android:id="@+id/btn_click_coords"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:text="点击"
+                android:background="@color/accent"
+                android:textColor="@android:color/white"
+                android:layout_marginStart="8dp"/>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="百分比点击（0.0-1.0）"
+            android:textSize="14sp"
+            android:paddingTop="8dp"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/et_coords_percent_x"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:hint="X%（如0.5）"
+                android:inputType="numberDecimal"
+                android:background="@drawable/bg_edit_text"
+                android:padding="8dp"
+                android:layout_marginEnd="8dp"/>
+
+            <EditText
+                android:id="@+id/et_coords_y_percent"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:hint="Y%（如0.8）"
+                android:inputType="numberDecimal"
+                android:background="@drawable/bg_edit_text"
+                android:padding="8dp"/>
+
+            <Button
+                android:id="@+id/btn_click_percent"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:text="点击"
+                android:background="@color/accent"
+                android:textColor="@android:color/white"
+                android:layout_marginStart="8dp"/>
+        </LinearLayout>
+
+        <!-- 模板匹配区域 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="模板匹配测试"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:paddingTop="16dp"/>
+
+        <Spinner
+            android:id="@+id/spinner_template"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@android:color/white"/>
+
+        <Button
+            android:id="@+id/btn_match_template"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="测试模板匹配"
+            android:background="@color/secondary"
+            android:textColor="@android:color/white"
+            android:layout_marginTop="8dp"/>
+
+        <TextView
+            android:id="@+id/tv_match_result"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="匹配结果：未测试"
+            android:textSize="14sp"
+            android:padding="8dp"
+            android:background="#EEEEEE"/>
+
+        <!-- 日志区域 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="操作日志"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:paddingTop="16dp"/>
+
+        <Button
+            android:id="@+id/btn_clear_log"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="清空日志"
+            android:textSize="12sp"/>
+
+        <TextView
+            android:id="@+id/tv_log"
+            android:layout_width="match_parent"
+            android:layout_height="150dp"
+            android:text="等待操作..."
+            android:textSize="12sp"
+            android:padding="8dp"
+            android:background="#F5F5F5"
+            android:scrollbars="vertical"/>
+
+    </LinearLayout>
+</ScrollView>
