@@ -667,7 +667,18 @@ class GameAccessibilityService : AccessibilityService() {
         }
         return null
     }
-    
+
+    // 切换后台刷新节点树
+    suspend fun refreshNodeTreeByBackgroundSwitch(): Boolean {
+        Log.d(TAG, "切换后台刷新节点树...")
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        delay(500)
+        launchGame(Constants.GAME_PACKAGE_NAME)
+        delay(1500)
+        return waitForNodeTreeReady(5000)
+    }
+
+
     /**
      * 通过类名查找节点（如 EditText、Button）
      * 
@@ -1794,7 +1805,7 @@ class GameAccessibilityService : AccessibilityService() {
      */
     suspend fun ensureGameAtLoginPage(): Boolean {
         Log.d(TAG, "确保游戏在登录页面...")
-        
+
         // 检查游戏是否已安装
         if (!isGameInstalled()) {
             Log.e(TAG, "游戏未安装: ${Constants.GAME_PACKAGE_NAME}")

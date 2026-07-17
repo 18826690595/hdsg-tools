@@ -27,12 +27,20 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         // 聊天入口
         const val HOME_PAGE_CHAT = "templates/home_page/chat_page.png"
 
-        // 弹窗搜索区域
-        private val POPUP_REGION = ImageUtils.Region(
+        // 弹窗1搜索区域
+        private val POPUP2_REGION = ImageUtils.Region(
             x = 500,
             y = 180,
             width = 300,
             height = 380
+        )
+
+        // 弹窗2搜索区域
+        private val POUPS1_REGION = ImageUtils.Region(
+            x = 620,
+            y = 210,
+            width = 80,
+            height = 80
         )
         //所有弹窗放到一起
         private val POPUP_TEMPLATES = listOf(
@@ -208,11 +216,8 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
         val results = POPUP_TEMPLATES.map { template ->
             val closed = clickImage(
-                templateName = template,
-                regionX = POPUP_REGION.x,
-                regionY = POPUP_REGION.y,
-                regionWidth = POPUP_REGION.width,
-                regionHeight = POPUP_REGION.height,
+                templateFileName = template,
+                region = POPUP2_REGION,
                 threshold = 0.8f
             )
             if (closed) {
@@ -246,14 +251,14 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             // ========== 1. 优先处理弹窗1（遮挡层） ==========
             if (!popup1Closed) {
                 val hasPopup1 = hasImageInRegion(
-                    templateFileName = HOME_TEMPLATE,
+                    templateFileName = HOME_PAGE_POUPS1,
                     region = ImageUtils.Region(380, 820, 250, 100),
                     threshold = 0.8f
                 )
 
                 if (hasPopup1) {
                     Log.d(TAG, "✅ 检测到弹窗1，执行返回操作")
-                    if (goBackToHome()) {
+                    if (goBack()) {
                         popup1Closed = true
                         delay(500)
                         Log.d(TAG, "✅ 弹窗1已关闭，继续检测弹窗2")
@@ -270,11 +275,8 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             // 只有弹窗1已处理，才真正检测弹窗2
             if (popup1Closed) {
                 val closed2 = clickImage(
-                    templateName = HOME_PAGE_POUPS2,
-                    regionX = 620,
-                    regionY = 210,
-                    regionWidth = 80,
-                    regionHeight = 80,
+                    templateFileName = HOME_PAGE_POUPS2,
+                    region = POUPS1_REGION,
                     threshold = 0.8f
                 )
 

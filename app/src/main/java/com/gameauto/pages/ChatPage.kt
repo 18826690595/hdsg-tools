@@ -3,6 +3,7 @@ package com.gameauto.pages
 
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
+import com.gameauto.utils.ImageUtils
 
 /**
  * 好友页面 PO
@@ -25,6 +26,31 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
         private const val TEMPLATE_PAGE_EMOJI28 = "templates/chat_page/emoji28.png"
 
+
+
+        // 聊天输入框模板区域参数
+        private val CHAT_INPUT_REGION = ImageUtils.Region(
+            x = 10,
+            y = 1100,
+            width = 450,
+            height = 200
+        )
+
+        // 发送消息按钮模板区域参数
+        private val CHAT_OK_REGION = ImageUtils.Region(
+            x = 400,
+            y = 1080,
+            width = 300,
+            height = 150
+        )
+
+        // 表情包模板区域参数
+        private val EMOJI_REGION = ImageUtils.Region(
+            x = 200,
+            y = 680,
+            width = 500,
+            height = 510
+        )
 
     }
 
@@ -55,11 +81,8 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
             Log.d(TAG, "⏳ 第 $attempt 次检测聊天输入框...")
 
             val clicked_input = clickImage(
-                templateName = TEMPLATE_PAGE_CHAT_INPUT,
-                regionX = 10,
-                regionY = 1100,
-                regionWidth = 450,
-                regionHeight = 200,
+                templateFileName = TEMPLATE_PAGE_CHAT_INPUT,
+                region = CHAT_INPUT_REGION,
                 threshold = 0.8f
             )
 
@@ -67,11 +90,8 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                 Log.d(TAG, "✅ 通过图像识别点击聊天输入框（耗时 ${System.currentTimeMillis() - startTime}ms）")
                 inputByAdb("虚道")
                 val clicked_ok = clickImage(
-                    templateName = TEMPLATE_PAGE_CHAT_OK,
-                    regionX = 400,
-                    regionY = 1080,
-                    regionWidth = 300,
-                    regionHeight = 150,
+                    templateFileName = TEMPLATE_PAGE_CHAT_OK,
+                    region = CHAT_OK_REGION,
                     threshold = 0.8f
                 )
 
@@ -108,24 +128,18 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
             Log.d(TAG, "⏳ 第 $attempt 次检测聊天输入框...")
 
             val clicked_emoji = clickImage(
-                templateName = TEMPLATE_PAGE_EMOJI,
-                regionX = 200,
-                regionY = 680,
-                regionWidth = 500,
-                regionHeight = 510,
-                threshold = 0.65f
+                templateFileName = TEMPLATE_PAGE_EMOJI,
+                region = EMOJI_REGION,
+                threshold = 0.8f
             )
             // 200,680,500,510
             if (clicked_emoji) {
                 Log.d(TAG, "✅ 通过图像识别点击表情按钮（耗时 ${System.currentTimeMillis() - startTime}ms）")
                 delay(500)
                 val clicked_emoji28 = clickImage(
-                    templateName = TEMPLATE_PAGE_EMOJI28,
-                    regionX = 200,
-                    regionY = 680,
-                    regionWidth = 500,
-                    regionHeight = 510,
-                    threshold = 0.65f
+                    templateFileName = TEMPLATE_PAGE_EMOJI28,
+                    region = EMOJI_REGION,
+                    threshold = 0.8f
                 )
                 if (clicked_emoji28){
                     Log.d(TAG, "✅ 通过图像识别点击第28个表情（耗时 ${System.currentTimeMillis() - startTime}ms）")
@@ -133,11 +147,8 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                     tapPercent(0.035f,0.76f)
                     delay(500)
                     val clicked_ok = clickImage(
-                        templateName = TEMPLATE_PAGE_CHAT_OK,
-                        regionX = 400,
-                        regionY = 1080,
-                        regionWidth = 300,
-                        regionHeight = 150,
+                        templateFileName = TEMPLATE_PAGE_CHAT_OK,
+                        region = CHAT_OK_REGION,
                         threshold = 0.8f
                     )
 

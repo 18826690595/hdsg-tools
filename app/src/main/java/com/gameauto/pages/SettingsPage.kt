@@ -25,31 +25,22 @@ class SettingsPage(service: GameAccessibilityService) : BasePage(service) {
 
         // ==================== 模板常量 ====================
         private const val TEMPLATE_PAGE_INDICATOR = "templates/settings/setting.png"
-        private const val TEMPLATE_CLOSE_BTN = "templates/settings/close_btn.png"
-        private const val TEMPLATE_BACK_BTN = "templates/settings/back_btn.png"
         private const val TEMPLATE_LOGOUT_BTN = "templates/settings/logout_btn.png"
-        private const val TEMPLATE_CONFIRM_BTN = "templates/settings/confirm_btn.png"
 
         // ==================== 区域常量 ====================
-        private val CLOSE_REGION = ImageUtils.Region(
-            x = 650,
-            y = 50,
-            width = 60,
-            height = 60
+
+        private val INDICATOR_REGION = ImageUtils.Region(
+            x = 600,
+            y = 900,
+            width = 120,
+            height = 300
         )
 
-        private val BACK_REGION = ImageUtils.Region(
-            x = 20,
-            y = 50,
-            width = 80,
-            height = 80
-        )
-
-        private val ALL_REGION = ImageUtils.Region(
-            x = 0,
-            y = 0,
-            width = 720,
-            height = 1280
+        private val LOGOUT_REGION = ImageUtils.Region(
+            x = 200,
+            y = 700,
+            width = 300,
+            height = 190
         )
     }
 
@@ -75,28 +66,8 @@ class SettingsPage(service: GameAccessibilityService) : BasePage(service) {
         return false
     }
 
-    // ==================== 设置操作 ====================
 
-    /**
-     * 返回上一页
-     */
-    suspend fun goBackToPrevious(): Boolean {
-        Log.d(TAG, "返回上一页")
 
-        val clicked = clickByImageInRegion(
-            templateFileName = TEMPLATE_BACK_BTN,
-            region = BACK_REGION,
-            threshold = 0.8f
-        )
-
-        if (clicked) {
-            Log.d(TAG, "✅ 点击返回按钮成功")
-            delay(300)
-            return true
-        }
-        delay(300)
-        return true
-    }
 
     /**
      * 退出登录
@@ -104,11 +75,12 @@ class SettingsPage(service: GameAccessibilityService) : BasePage(service) {
     // SettingsPage.kt
     suspend fun logout(): Boolean {
         Log.d(TAG, "退出登录")
+        delay(500)
 
-        // 点击退出登录按钮
-        val clicked = clickByImageInRegion(
-            templateFileName = TEMPLATE_LOGOUT_BTN,
-            region = ALL_REGION,
+        // 点击设置按钮
+        val clicked = clickImage(
+            templateFileName = TEMPLATE_PAGE_INDICATOR,
+            region = INDICATOR_REGION,
             threshold = 0.8f
         )
 
@@ -124,10 +96,10 @@ class SettingsPage(service: GameAccessibilityService) : BasePage(service) {
         }
         delay(500)
 
-        // 点击确认按钮
-        val confirm = clickByImageInRegion(
-            templateFileName = TEMPLATE_CONFIRM_BTN,
-            region = ALL_REGION,
+        // 点击切换账号按钮
+        val confirm = clickImage(
+            templateFileName = TEMPLATE_LOGOUT_BTN,
+            region = LOGOUT_REGION,
             threshold = 0.8f
         )
 

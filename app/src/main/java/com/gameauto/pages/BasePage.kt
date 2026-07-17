@@ -892,88 +892,60 @@ abstract class BasePage(
     }
     
     // ==================== 图像识别：找图 & 点击图（PO 模式标准接口） ====================
-    
+
     /**
      * 通过图像识别在屏幕上查找指定元素，返回其中心坐标
-     * 
-     * 这是 Page Object 模式中「图像识别」的标准入口。
-     * 所有 Page 子类需要图像识别时，都应该调用这个方法，而不是直接操作 ImageUtils。
-     * 
-     * 工作流程：
-     * 1. 截图（如果传了区域坐标则只截取指定区域，否则截全屏）
-     * 2. 从 assets 加载模板图片
-     * 3. 对截图和模板做预处理（灰度化 + 去噪 + 对比度增强），提高匹配精度
-     * 4. 执行模板匹配算法
-     * 5. 返回匹配点的中心坐标
-     * 
+     *
      * 使用示例：
      * ```kotlin
      * // 全屏搜索
      * val point = findImage("templates/icon.png")
-     * 
-     * // 只在指定区域搜索（更快、更准）
-     * val point = findImage("templates/btn.png", 200, 800, 350, 300)
-     * 
-     * // 降低阈值（更容易匹配，但可能误识别）
-     * val point = findImage("templates/btn.png", threshold = 0.7f)
+     *
+     * // 指定区域搜索
+     * val point = findImage("templates/btn.png", ImageUtils.Region(200, 800, 350, 300))
      * ```
-     * 
-     * @param templateName 模板文件名，例如 "templates/run_game.png"
-     *                     模板文件需放在 app/src/main/assets/ 目录下
-     * @param regionX 搜索区域左上角 X 坐标（像素），不传 = 全屏搜索
-     * @param regionY 搜索区域左上角 Y 坐标（像素），不传 = 全屏搜索
-     * @param regionWidth 搜索区域宽度（像素），不传 = 全屏搜索
-     * @param regionHeight 搜索区域高度（像素），不传 = 全屏搜索
-     * @param threshold 匹配阈值（0.0 ~ 1.0），默认 0.8 表示 80% 相似度即认为匹配
-     *                  值越高要求越严格（更准但可能找不到），值越低越宽松
+     *
+     * @param templateFileName 模板文件名
+     * @param region 搜索区域（null 表示全图搜索）
+     * @param threshold 匹配阈值（0.0 ~ 1.0），默认 0.8
      * @return 匹配点的中心坐标 (x, y)，未找到返回 null
      */
     protected suspend fun findImage(
-        templateName: String,
-        regionX: Int? = null,
-        regionY: Int? = null,
-        regionWidth: Int? = null,
-        regionHeight: Int? = null,
+        templateFileName: String,
+        region: ImageUtils.Region? = null,
         threshold: Float = 0.8f
     ): android.graphics.Point? {
-        // 构建搜索区域（内部使用 ImageUtils.Region，Page 子类不需要知道）
-        val region: ImageUtils.Region? = if (regionX != null && regionY != null && regionWidth != null && regionHeight != null) {
-            ImageUtils.Region(regionX, regionY, regionWidth, regionHeight)
-        } else null
-        
         // 第1步：截图
         val screenshot = service.captureScreen() ?: run {
             Log.w(TAG, "findImage: ❌ 截图失败")
             return null
         }
-        
+
         // 第2步：加载模板图片
-        val template = loadTemplate(templateName) ?: run {
+        val template = loadTemplate(templateFileName) ?: run {
             screenshot.recycle()
             return null
         }
-        
+
         try {
-            // 第3步：图像预处理（灰度化 + 去噪 + 对比度增强，提高识别率）
+            // 第3步：图像预处理
             val processedScreen = ImageUtils.preprocessForMatching(screenshot)
             val processedTemplate = ImageUtils.preprocessForMatching(template)
-            
-            // 第4步：执行模板匹配（区域搜索 或 全图搜索）
+
+            // 第4步：执行模板匹配
             val searchMode = if (region != null) "区域搜索(${region.x},${region.y},${region.width}x${region.height})" else "全图搜索"
-            Log.d(TAG, "findImage: $searchMode → $templateName, 阈值=$threshold")
-            
+            Log.d(TAG, "findImage: $searchMode → $templateFileName, 阈值=$threshold")
+
             val (result, score) = if (region != null) {
-                // 在指定区域内搜索
                 ImageUtils.findTemplateInRegionWithScore(processedScreen, processedTemplate, region, threshold)
             } else {
-                // 全图搜索
                 ImageUtils.findTemplateWithScore(processedScreen, processedTemplate, threshold)
             }
-            
+
             // 释放预处理后的图片
             processedScreen.recycle()
             processedTemplate.recycle()
-            
+
             // 第5步：返回结果
             if (result != null) {
                 Log.d(TAG, "findImage: ✅ 找到 → 坐标(${result.x}, ${result.y}), 置信度=${"%.2f".format(score)}")
@@ -987,49 +959,38 @@ abstract class BasePage(
             template.recycle()
         }
     }
-    
+
     /**
      * 通过图像识别查找并点击指定元素
-     * 
-     * 这是最常用的方法：「找图 + 点击」一步完成。
-     * 内部调用 findImage() 获取坐标，再调用 service.clickAt() 执行点击。
-     * 
+     *
      * 使用示例：
      * ```kotlin
-     * // 点击进入游戏按钮（区域搜索，更快更准）
-     * clickImage("templates/run_game.png", 200, 880, 350, 300)
-     * 
      * // 全屏搜索并点击
-     * clickImage("templates/some_button.png")
+     * clickImage("templates/run_game.png")
+     *
+     * // 指定区域搜索并点击
+     * clickImage("templates/run_game.png", ImageUtils.Region(200, 880, 350, 300))
      * ```
-     * 
-     * @param templateName 模板文件名
-     * @param regionX 搜索区域左上角 X，不传 = 全屏
-     * @param regionY 搜索区域左上角 Y，不传 = 全屏
-     * @param regionWidth 搜索区域宽度，不传 = 全屏
-     * @param regionHeight 搜索区域高度，不传 = 全屏
+     *
+     * @param templateFileName 模板文件名
+     * @param region 搜索区域（null 表示全图搜索）
      * @param threshold 匹配阈值
-     * @return true = 找到并点击成功，false = 未找到或点击失败
+     * @return true = 找到并点击成功
      */
     protected suspend fun clickImage(
-        templateName: String,
-        regionX: Int? = null,
-        regionY: Int? = null,
-        regionWidth: Int? = null,
-        regionHeight: Int? = null,
+        templateFileName: String,
+        region: ImageUtils.Region? = null,
         threshold: Float = 0.8f
     ): Boolean {
-        // 先找图
-        val point = findImage(templateName, regionX, regionY, regionWidth, regionHeight, threshold)
+        val point = findImage(templateFileName, region, threshold)
         if (point == null) {
             return false
         }
-        // 找到后点击（通过 tap() 自动添加随机偏移）
         val clicked = tap(point.x, point.y)
         if (clicked) {
-            Log.d(TAG, "clickImage: ✅ 已点击 ($templateName) → (${point.x}, ${point.y})")
+            Log.d(TAG, "clickImage: ✅ 已点击 ($templateFileName) → (${point.x}, ${point.y})")
         } else {
-            Log.w(TAG, "clickImage: ⚠️ 找到但点击失败 ($templateName)")
+            Log.w(TAG, "clickImage: ⚠️ 找到但点击失败 ($templateFileName)")
         }
         return clicked
     }
@@ -1121,7 +1082,7 @@ abstract class BasePage(
      *
      * @param inputTemplate 输入框模板文件名
      * @param text 要输入的文字
-     * @param region 搜索区域（可选）
+     * @param region 搜索区域（null 表示全图搜索）
      * @param threshold 匹配阈值
      * @return 是否成功
      */
@@ -1135,11 +1096,8 @@ abstract class BasePage(
 
         // 1. 通过图像识别找到输入框位置
         val point = findImage(
-            templateName = inputTemplate,
-            regionX = region?.x,
-            regionY = region?.y,
-            regionWidth = region?.width,
-            regionHeight = region?.height,
+            templateFileName = inputTemplate,
+            region = region,
             threshold = threshold
         )
 

@@ -3,6 +3,7 @@ package com.gameauto.pages
 
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
+import com.gameauto.utils.ImageUtils
 
 /**
  * 好友页面 PO
@@ -20,10 +21,16 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
         // ==================== 模板常量 ====================
         private const val TEMPLATE_PAGE_INDICATOR = "templates/friend/page_indicator.png"
         private const val TEMPLATE_GIFT_BTN = "templates/friend/gift_btn.png"
-        private const val TEMPLATE_GIFT_SEND = "templates/friend/gift_send_btn.png"
-        private const val TEMPLATE_GIFT_SUCCESS = "templates/friend/gift_success.png"
         private const val TEMPLATE_GIFT_ALL = "templates/friend_page/gift_all_btn.png"
-        private const val TEMPLATE_GIFT_RECEIVE = "templates/friend/gift_receive.png"
+
+        // 一键赠礼按钮区域参数
+        private val GIFT_ALL_REGION = ImageUtils.Region(
+            x = 420,
+            y = 1050,
+            width = 300,
+            height = 100
+        )
+
 
         // ==================== 坐标配置 ====================
         private val GIFT_COORDINATES = listOf(
@@ -80,16 +87,14 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
             Log.d(FriendPage.TAG, "⏳ 第 $attempt 次检测一键赠礼按钮...")
 
             val clicked = clickImage(
-                templateName = TEMPLATE_GIFT_ALL,
-                regionX = 420,
-                regionY = 1050,
-                regionWidth = 300,
-                regionHeight = 100,
+                templateFileName = TEMPLATE_GIFT_ALL,
+                region = GIFT_ALL_REGION,
                 threshold = 0.8f
             )
 
             if (clicked) {
                 Log.d(FriendPage.TAG, "✅ 通过图像识别点击一键赠礼（耗时 ${System.currentTimeMillis() - startTime}ms）")
+                delay(300)
                 return true
             }
 

@@ -264,11 +264,11 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             service.log("一键赠送友情点")
             val friendPage = homePage.enterFriend()
             if (friendPage == null) {
-                service.log("❌ 进入聊天页面失败")
+                service.log("❌ 进入好友页面失败")
                 return false
             }
             val success = friendPage.giftAllInOne()
-            service.log(if (success) "✅ 聊天消息发送成功" else "❌ 聊天消息发送失败")
+            service.log(if (success) "✅ 一键赠礼成功" else "❌ 一键赠礼失败")
             success
         } catch (e: Exception) {
             service.log("赠送友情点失败: ${e.message}")

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import com.gameauto.service.GameAccessibilityService
+import com.gameauto.utils.ImageUtils
 
 /**
  * 登录页面对象
@@ -26,6 +27,17 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         const val LOGIN_PAGE_TEMPLATE = "templates/login_page/login_page.png"
         const val LOGIN_BUTTON_TEMPLATE = "templates/login_page/login_button.png"
         const val RUN_GAME_TEMPLATE = "templates/login_page/run_game.png"
+
+
+        // 点击进入游戏区域
+        private val RUN_GAME_REGION = ImageUtils.Region(
+            x = 200,
+            y = 880,
+            width = 350,
+            height = 300
+        )
+
+
     }
 
     /**
@@ -360,9 +372,8 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         // 搜索区域 (200, 880, 350x300) 是进入游戏按钮在屏幕上的大致位置
         // 区域搜索进入游戏按钮（200,880 起点，350x300 范围）
         return clickImage(
-            templateName = RUN_GAME_TEMPLATE,
-            regionX = 200, regionY = 880,
-            regionWidth = 350, regionHeight = 300,
+            templateFileName = RUN_GAME_TEMPLATE,
+            region = RUN_GAME_REGION,
             threshold = 0.8f
         )
     }
@@ -373,7 +384,18 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
     suspend fun login(username: String, password: String): Boolean {
         Log.d(TAG, "========== 开始登录流程 ==========")
         Log.d(TAG, "账号: $username")
-        
+        // ✅ 先检查节点树是否有效，如果无效则切换后台刷新
+        val root = service.rootInActiveWindow
+        if (root == null || root.childCount == 0) {
+            Log.w(TAG, "⚠️ 节点树为空，切换后台刷新...")
+            service.refreshNodeTreeByBackgroundSwitch()
+            delay(1000)
+        }
+
+        service.log("等待节点树刷新...")
+        if (!service.waitForNodeTreeReady(15000)) {
+            service.log("⚠️ 节点树等待超时，尝试继续...")
+        }
         // 注：登录页检测和节点树等待已在 TaskRunner.prepareGame 中完成，这里直接走 XML 操作
         
         // 1. 切换到账号登录（如果是手机号登录）
