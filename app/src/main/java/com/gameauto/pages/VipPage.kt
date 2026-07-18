@@ -24,24 +24,21 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
         private const val TAG = "VipPage"
 
         // ==================== 模板常量 ====================
-        private const val TEMPLATE_PAGE_INDICATOR = "templates/settings/setting.png"
-        private const val TEMPLATE_LOGOUT_BTN = "templates/settings/logout_btn.png"
+        //领取按钮
+        private const val TEMPLATE_CLAIM = "templates/vip_page/claim.png"
+
+        // vip经验宝箱
+        private const val TEMPLATE_CHEST_BTN = "templates/vip_page/chest.png"
 
         // ==================== 区域常量 ====================
 
-        private val INDICATOR_REGION = ImageUtils.Region(
-            x = 600,
-            y = 700,
-            width = 120,
-            height = 500
+        private val ALL_REGION = ImageUtils.Region(
+            x = 0,
+            y = 0,
+            width = 720,
+            height = 1280
         )
 
-        private val LOGOUT_REGION = ImageUtils.Region(
-            x = 200,
-            y = 700,
-            width = 300,
-            height = 190
-        )
     }
 
     /**
@@ -49,9 +46,9 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
      */
     override suspend fun isCurrentPage(): Boolean {
         return hasImageInRegion(
-            templateFileName = TEMPLATE_PAGE_INDICATOR,
+            templateFileName = TEMPLATE_CHEST_BTN,
             threshold = 0.8f
-        ) || findNodeByText("设置") != null
+        )
     }
 
     /**
@@ -73,43 +70,48 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
      * 退出登录
      */
     // SettingsPage.kt
-    suspend fun logout(): Boolean {
-        Log.d(TAG, "退出登录")
+    suspend fun claimChest(): Boolean {
+        Log.d(TAG, "领取vip宝箱")
 
-        // 点击设置按钮
+        // 点击宝箱按钮
         val clicked = clickByImageInRegion(
-            templateFileName = TEMPLATE_PAGE_INDICATOR,
-            region = INDICATOR_REGION,
+            templateFileName = TEMPLATE_CLAIM,
+            region = ALL_REGION,
             threshold = 0.8f
         )
+        if (clicked) {
+            Log.d(TAG, "✅ 点击宝箱成功")
+            delay(1000)
 
-        if (!clicked) {
-            // 尝试文字定位
-            val logoutBtn = findNodeByText("退出登录")
-            if (logoutBtn != null) {
-                clickNodeSafe(logoutBtn)
-            } else {
-                Log.w(TAG, "未找到退出登录按钮")
-                return false
+            // 点击领取按钮
+            val confirm = clickByImageInRegion(
+                templateFileName = TEMPLATE_CHEST_BTN,
+                region = ALL_REGION,
+                threshold = 0.8f
+            )
+
+            if (confirm) {
+                Log.d(TAG, "✅ 领取vip奖励成功")
+                delay(300)
+                return true
             }
         }
-        delay(500)
-
-        // 点击切换账号按钮
-        val confirm = clickByImageInRegion(
-            templateFileName = TEMPLATE_LOGOUT_BTN,
-            region = LOGOUT_REGION,
-            threshold = 0.8f
-        )
-
-        if (confirm) {
-            Log.d(TAG, "✅ 退出登录成功")
-            delay(1000)
-            return true
-        }
-
-        Log.w(TAG, "退出登录失败")
+        Log.w(TAG, "领取vip奖励失败")
         return false
+    }
+
+    suspend fun tapClaimChest(): Boolean {
+        Log.d(TAG, "领取vip宝箱")
+
+        // 点击宝箱按钮
+        tapPercent(0.92f, 0.23f)
+        delay(300)
+
+        // 点击领取按钮
+        tapPercent(0.5f, 0.55f)
+        delay(300)
+        Log.w(TAG, "领取vip奖励成功")
+        return true
     }
 
 

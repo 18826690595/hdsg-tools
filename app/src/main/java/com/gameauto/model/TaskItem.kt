@@ -78,7 +78,7 @@ object DailyTasks {
         TaskItem("friendship_5", "赠送友情点5次", TaskCategory.DAILY, false, "", 10, 5),
         TaskItem("pk_1", "与玩家切磋1次", TaskCategory.DAILY, false, "", 11, 1),
         TaskItem("guild_help_1", "发起军团援助1次", TaskCategory.DAILY, false, "", 12, 1),
-        TaskItem("guild_help_5", "军团帮助5次", TaskCategory.DAILY, false, "", 13, 5),
+        TaskItem("legion_help_5", "军团帮助5次", TaskCategory.DAILY, false, "", 13, 5),
         TaskItem("alliance_help_1", "发起联盟援助1次", TaskCategory.DAILY, false, "", 14, 1),
         TaskItem("alliance_help_5", "联盟帮助5次", TaskCategory.DAILY, false, "", 15, 5),
         TaskItem("arena_3", "竞技场挑战3次", TaskCategory.DAILY, false, "", 16, 3),

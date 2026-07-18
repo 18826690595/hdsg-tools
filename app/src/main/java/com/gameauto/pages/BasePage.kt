@@ -1131,4 +1131,108 @@ abstract class BasePage(
         }
     }
 
+
+
+    /**
+     * 通过特征匹配点击（使用 ORB 特征，对背景变化更鲁棒）
+     *
+     * 使用 ORB 特征匹配代替逐像素灰度匹配。
+     * 适用于：
+     * - 背景颜色变化（如不同页面、不同主题）
+     * - 亮度变化（如白天/夜晚模式）
+     * - 轻微的缩放变化
+     *
+     * 注意：方法名保持不变，内部实现升级为 ORB 特征匹配，
+     * 所有调用方无需修改代码。
+     *
+     * 使用示例：
+     * ```kotlin
+     * // 全屏特征匹配点击
+     * clickByImageGrayscale("templates/btn_confirm.png")
+     *
+     * // 指定区域特征匹配点击
+     * clickByImageGrayscale("templates/btn_confirm.png", ImageUtils.Region(200, 800, 350, 300))
+     * ```
+     *
+     * @param templateFileName 模板文件名
+     * @param region 搜索区域（null 表示全图搜索）
+     * @param threshold 匹配阈值（0.0 ~ 1.0），建议 0.4-0.6
+     * @return true = 找到并点击成功
+     */
+    protected suspend fun clickByImageGrayscale(
+        templateFileName: String,
+        region: ImageUtils.Region? = null,
+        threshold: Float = 0.5f  // ORB 特征匹配建议使用较低阈值
+    ): Boolean {
+        // 第1步：截图
+        val screenshot = service.captureScreen() ?: run {
+            Log.w(TAG, "clickByImageGrayscale: ❌ 截图失败")
+            return false
+        }
+
+        // 第2步：加载模板图片
+        val template = loadTemplate(templateFileName) ?: run {
+            screenshot.recycle()
+            return false
+        }
+
+        try {
+            // 第3步：执行 ORB 特征匹配（对背景变化更鲁棒）
+            val searchMode = if (region != null) "区域搜索(${region.x},${region.y},${region.width}x${region.height})" else "全图搜索"
+            Log.d(TAG, "clickByImageGrayscale: [ORB特征匹配] $searchMode → $templateFileName, 阈值=$threshold")
+
+            // 使用 ORB 特征匹配
+            val (point, score) = ImageUtils.findTemplateOrbInRegionWithScore(
+                screenshot, template, region, threshold
+            )
+
+            // 如果 ORB 匹配失败，自动降级到灰度匹配
+            if (point == null) {
+                Log.d(TAG, "clickByImageGrayscale: ORB匹配失败，降级到灰度匹配")
+                val (grayResult, grayScore) = ImageUtils.findTemplateGrayscaleInRegionWithScore(
+                    screenshot, template, region, threshold
+                )
+                if (grayResult != null) {
+                    Log.d(TAG, "clickByImageGrayscale: ✅ 灰度匹配成功 → 坐标(${grayResult.x}, ${grayResult.y}), 置信度=${"%.2f".format(grayScore)}")
+                    val clicked = tap(grayResult.x, grayResult.y)
+                    if (clicked) {
+                        Log.d(TAG, "clickByImageGrayscale: ✅ 已点击 ($templateFileName) → (${grayResult.x}, ${grayResult.y})")
+                    } else {
+                        Log.w(TAG, "clickByImageGrayscale: ⚠️ 找到但点击失败 ($templateFileName)")
+                    }
+                    return clicked
+                }
+                Log.w(TAG, "clickByImageGrayscale: ❌ 灰度匹配也失败，最高置信度=${"%.2f".format(grayScore)}")
+                return false
+            }
+
+            // 第4步：返回结果
+            Log.d(TAG, "clickByImageGrayscale: ✅ ORB匹配成功 → 坐标(${point.x}, ${point.y}), 置信度=${"%.2f".format(score)}")
+            val clicked = tap(point.x, point.y)
+            if (clicked) {
+                Log.d(TAG, "clickByImageGrayscale: ✅ 已点击 ($templateFileName) → (${point.x}, ${point.y})")
+            } else {
+                Log.w(TAG, "clickByImageGrayscale: ⚠️ 找到但点击失败 ($templateFileName)")
+            }
+            return clicked
+
+        } finally {
+            screenshot.recycle()
+            template.recycle()
+        }
+    }
+
+
+
+    suspend fun battle(num: Int = 0): Boolean {
+
+
+        tapPercent(0.08f, 0.1f)
+        Log.d(HomePage.TAG, "点击vip入口")
+        delay(300)
+        Log.w(TAG, "未进入战斗页面")
+        return false
+
+    }
+
 }

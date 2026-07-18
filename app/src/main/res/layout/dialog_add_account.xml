@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 添加账号对话框 -->
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -12,15 +11,15 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="账号名"
-        android:textSize="14sp"
-        android:textColor="@color/text_primary"/>
+        android:textColor="@color/text_primary"
+        android:textSize="14sp" />
 
     <EditText
         android:id="@+id/etUsername"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="输入账号名（不含后缀）"
-        android:inputType="text"/>
+        android:inputType="text" />
 
     <!-- 后缀 -->
     <TextView
@@ -28,17 +27,18 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:text="后缀（可选）"
-        android:textSize="14sp"
-        android:textColor="@color/text_primary"/>
+        android:textColor="@color/text_primary"
+        android:textSize="14sp" />
 
     <EditText
         android:id="@+id/etSuffix"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="支持批量：01-10 或 a,b,c"/>
+        android:hint="支持批量：01-10 或 a,b,c" />
 
     <!-- 提示 -->
     <TextView
+        android:id="@+id/tvBatchHint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="批量添加示例：账号名=test，后缀=01-10，生成 test01~test10"
@@ -51,15 +51,15 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:text="密码"
-        android:textSize="14sp"
-        android:textColor="@color/text_primary"/>
+        android:textColor="@color/text_primary"
+        android:textSize="14sp" />
 
     <EditText
         android:id="@+id/etPassword"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="输入密码"
-        android:inputType="textPassword"/>
+        android:inputType="textPassword" />
 
     <!-- 备注 -->
     <TextView
@@ -67,13 +67,13 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:text="备注（可选）"
-        android:textSize="14sp"
-        android:textColor="@color/text_primary"/>
+        android:textColor="@color/text_primary"
+        android:textSize="14sp" />
 
     <EditText
         android:id="@+id/etRemark"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="添加备注信息"/>
+        android:hint="添加备注信息" />
 
 </LinearLayout>

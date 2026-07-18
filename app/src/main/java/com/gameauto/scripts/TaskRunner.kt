@@ -156,6 +156,7 @@ class TaskRunner(private val service: GameAccessibilityService) {
         service.updateStatus("运行中")
         homePage.goHome()
         executeTasksByMode(config)
+        service.log("📋 日常任务ID列表: ${config.dailyTaskIds}")
 
         // ✅ 退出登录（切换到下一个账号准备）
         service.log("退出登录...")

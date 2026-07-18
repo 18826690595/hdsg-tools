@@ -28,6 +28,11 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         const val LOGIN_BUTTON_TEMPLATE = "templates/login_page/login_button.png"
         const val RUN_GAME_TEMPLATE = "templates/login_page/run_game.png"
 
+        // 返回按钮模板-跳过绑定手机号
+        const val BACK_TEMPLATE = "templates/login_page/back.png"
+
+
+
 
         // 点击进入游戏区域
         private val RUN_GAME_REGION = ImageUtils.Region(
@@ -35,6 +40,15 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
             y = 880,
             width = 350,
             height = 300
+        )
+
+
+        // 跳过绑定手机号区域
+        private val BACK_REGION = ImageUtils.Region(
+            x = 50,
+            y = 230,
+            width = 150,
+            height = 135
         )
 
 
@@ -292,9 +306,18 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
             Log.d(TAG, "找到返回按钮")
             return clickNodeSafe(btn)
         }else{
-            Log.d(TAG, "未找到返回按钮")
-            return false
+            Log.d(TAG, "识别找返回按钮")
+            val backClick = clickImage(
+                templateFileName = BACK_TEMPLATE,
+                region = BACK_REGION,
+                threshold = 0.8f
+            )
+            if (backClick){
+                Log.d(TAG, "通过图像识别点击返回按钮")
+                return true
+            }
         }
+        return false
     }
 
     /**
@@ -462,6 +485,17 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         delay(2000)
         
         Log.d(TAG, "========== 登录流程完成 ==========")
+        delay(3000)
+
+        val homePage = HomePage(service)
+        val cleanSuccess = homePage.ensureHomePageClean(timeoutMs = 10000L)
+
+        if (cleanSuccess) {
+            Log.d(TAG, "✅ 登录完成，首页已清理干净")
+        } else {
+            Log.w(TAG, "⚠️ 登录完成，但首页可能还有弹窗")
+        }
+
         return true
     }
 }

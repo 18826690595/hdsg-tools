@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.util.Log
 import kotlin.math.abs
+import android.graphics.Point
 
 /**
  * 图像识别工具类
@@ -1207,5 +1208,557 @@ object ImageUtils {
         
         grayBitmap.recycle()
         return denoised
+    }
+
+
+    // ImageUtils.kt
+
+    /**
+     * 灰度匹配在指定区域内查找模板（忽略颜色变化）
+     *
+     * @param source 大图（屏幕截图）
+     * @param template 小图（模板）
+     * @param region 搜索区域（null 表示全图搜索）
+     * @param threshold 匹配阈值
+     * @return 匹配结果
+     */
+    fun findTemplateGrayscaleInRegion(
+        source: Bitmap,
+        template: Bitmap,
+        region: Region? = null,
+        threshold: Float = 0.7f
+    ): MatchResult? {
+        try {
+            val searchX = region?.x ?: 0
+            val searchY = region?.y ?: 0
+            val searchW = minOf(region?.width ?: source.width, source.width - searchX)
+            val searchH = minOf(region?.height ?: source.height, source.height - searchY)
+
+            if (searchW <= 0 || searchH <= 0) {
+                Log.w(TAG, "搜索区域无效")
+                return null
+            }
+
+            // 截取区域
+            val regionBitmap = try {
+                Bitmap.createBitmap(source, searchX, searchY, searchW, searchH)
+            } catch (e: Exception) {
+                Log.e(TAG, "截取区域失败: ${e.message}")
+                return null
+            }
+
+            if (regionBitmap.width < template.width || regionBitmap.height < template.height) {
+                regionBitmap.recycle()
+                return null
+            }
+
+            // ✅ 在区域内进行灰度匹配
+            val result = findTemplateGrayscale(regionBitmap, template, threshold)
+            regionBitmap.recycle()
+
+            if (result != null) {
+                return MatchResult(
+                    x = result.x + searchX,
+                    y = result.y + searchY,
+                    score = result.score,
+                    width = result.width,
+                    height = result.height
+                )
+            }
+
+            return null
+        } catch (e: Exception) {
+            Log.e(TAG, "findTemplateGrayscaleInRegion 异常: ${e.message}", e)
+            return null
+        }
+    }
+
+    /**
+     * 在指定区域内进行灰度模板匹配，返回匹配点及置信度
+     *
+     * @param screen 屏幕截图
+     * @param template 模板图片
+     * @param region 搜索区域（null 表示全图搜索）
+     * @param threshold 匹配阈值
+     * @return Pair<匹配点中心坐标?, 最高置信度>
+     */
+    fun findTemplateGrayscaleInRegionWithScore(
+        screen: Bitmap,
+        template: Bitmap,
+        region: Region?,
+        threshold: Float
+    ): Pair<Point?, Float> {
+        try {
+            val searchX = region?.x ?: 0
+            val searchY = region?.y ?: 0
+            val searchW = minOf(region?.width ?: screen.width, screen.width - searchX)
+            val searchH = minOf(region?.height ?: screen.height, screen.height - searchY)
+
+            if (searchW <= 0 || searchH <= 0) {
+                return Pair(null, 0f)
+            }
+
+            // 截取区域
+            val regionBitmap = try {
+                Bitmap.createBitmap(screen, searchX, searchY, searchW, searchH)
+            } catch (e: Exception) {
+                Log.e(TAG, "截取区域失败: ${e.message}")
+                return Pair(null, 0f)
+            }
+
+            if (regionBitmap.width < template.width || regionBitmap.height < template.height) {
+                regionBitmap.recycle()
+                return Pair(null, 0f)
+            }
+
+            // ✅ 使用带置信度返回的灰度匹配方法
+            val (match, score) = findTemplateGrayscaleWithScore(regionBitmap, template, threshold)
+            regionBitmap.recycle()
+
+            if (match != null) {
+                // MatchResult 的 x,y 是中心点坐标
+                return Pair(
+                    Point(match.x + searchX, match.y + searchY),
+                    score
+                )
+            }
+
+            return Pair(null, score)
+        } catch (e: Exception) {
+            Log.e(TAG, "findTemplateGrayscaleInRegionWithScore 异常: ${e.message}", e)
+            return Pair(null, 0f)
+        }
+    }
+
+    /**
+     * 灰度模板匹配（返回置信度版本）
+     *
+     * @param source 大图
+     * @param template 小图
+     * @param threshold 匹配阈值
+     * @return Pair<匹配结果?, 最高置信度>
+     */
+    fun findTemplateGrayscaleWithScore(
+        source: Bitmap,
+        template: Bitmap,
+        threshold: Float = MATCH_THRESHOLD
+    ): Pair<MatchResult?, Float> {
+        var bestX = 0
+        var bestY = 0
+        var bestScore = 0f
+
+        val stepX = maxOf(1, template.width / 4)
+        val stepY = maxOf(1, template.height / 4)
+
+        for (y in 0..(source.height - template.height) step stepY) {
+            for (x in 0..(source.width - template.width) step stepX) {
+                val score = calculateGrayscaleSimilarity(source, template, x, y)
+                if (score > bestScore) {
+                    bestScore = score
+                    bestX = x
+                    bestY = y
+                }
+            }
+        }
+
+        // 精细搜索：在最佳位置附近微调
+        val fineStep = 1
+        val searchRange = stepX
+        for (y in (bestY - searchRange).coerceAtLeast(0)..(bestY + searchRange).coerceAtMost(source.height - template.height) step fineStep) {
+            for (x in (bestX - searchRange).coerceAtLeast(0)..(bestX + searchRange).coerceAtMost(source.width - template.width) step fineStep) {
+                val score = calculateGrayscaleSimilarity(source, template, x, y)
+                if (score > bestScore) {
+                    bestScore = score
+                    bestX = x
+                    bestY = y
+                }
+            }
+        }
+
+        Log.d(TAG, "灰度匹配: 最佳位置($bestX, $bestY), 置信度=$bestScore, 阈值=$threshold")
+
+        if (bestScore >= threshold) {
+            return Pair(
+                MatchResult(
+                    x = bestX + template.width / 2,
+                    y = bestY + template.height / 2,
+                    score = bestScore,
+                    width = template.width,
+                    height = template.height
+                ),
+                bestScore
+            )
+        }
+
+        return Pair(null, bestScore)
+    }
+
+
+    // ==================== ORB 特征匹配（纯 Java 实现，不依赖 OpenCV） ====================
+
+    /**
+     * ORB 特征点数据类
+     */
+    private data class OrbFeature(
+        val x: Int,
+        val y: Int,
+        val descriptor: IntArray  // 简化的特征描述子（32位）
+    )
+
+    /**
+     * 提取 ORB 特征点（简化版）
+     *
+     * 使用 FAST 角点检测 + BRIEF 描述子（简化版）
+     * 对旋转、缩放、亮度变化有一定鲁棒性
+     */
+    private fun extractOrbFeatures(bitmap: Bitmap, maxFeatures: Int = 100): List<OrbFeature> {
+        val width = bitmap.width
+        val height = bitmap.height
+
+        // 转为灰度图
+        val grayPixels = IntArray(width * height)
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                grayPixels[y * width + x] = toGrayscale(bitmap.getPixel(x, y))
+            }
+        }
+
+        val features = mutableListOf<OrbFeature>()
+
+        // 1. FAST 角点检测
+        val fastThreshold = 20
+        for (y in 3 until height - 3) {
+            for (x in 3 until width - 3) {
+                val center = grayPixels[y * width + x]
+                var darkerCount = 0
+                var brighterCount = 0
+
+                // FAST 检测：检查周围 16 个点
+                val offsets = listOf(
+                    Pair(0, -3), Pair(1, -3), Pair(2, -2), Pair(3, -1),
+                    Pair(3, 0), Pair(3, 1), Pair(2, 2), Pair(1, 3),
+                    Pair(0, 3), Pair(-1, 3), Pair(-2, 2), Pair(-3, 1),
+                    Pair(-3, 0), Pair(-3, -1), Pair(-2, -2), Pair(-1, -3)
+                )
+
+                for ((dx, dy) in offsets) {
+                    val px = x + dx
+                    val py = y + dy
+                    if (px in 0 until width && py in 0 until height) {
+                        val value = grayPixels[py * width + px]
+                        if (value < center - fastThreshold) darkerCount++
+                        if (value > center + fastThreshold) brighterCount++
+                    }
+                }
+
+                // FAST 条件：连续 9 个点更暗或更亮
+                if (darkerCount >= 9 || brighterCount >= 9) {
+                    // 计算简化的 BRIEF 描述子
+                    val descriptor = computeBRIEFDescriptor(grayPixels, width, height, x, y)
+                    features.add(OrbFeature(x, y, descriptor))
+                }
+            }
+        }
+
+        // 2. 按响应强度排序，取前 maxFeatures 个
+        // 使用角点强度（darkerCount + brighterCount）作为响应
+        val sortedFeatures = features.sortedByDescending {
+            // 计算角点强度（近似响应值）
+            var strength = 0
+            for (dy in -2..2) {
+                for (dx in -2..2) {
+                    val px = it.x + dx
+                    val py = it.y + dy
+                    if (px in 0 until width && py in 0 until height) {
+                        strength += abs(grayPixels[py * width + px] - grayPixels[it.y * width + it.x])
+                    }
+                }
+            }
+            strength
+        }
+
+        // 去重：距离太近的特征点合并
+        val mergedFeatures = mutableListOf<OrbFeature>()
+        for (feature in sortedFeatures) {
+            var isDuplicate = false
+            for (existing in mergedFeatures) {
+                val dx = feature.x - existing.x
+                val dy = feature.y - existing.y
+                if (dx * dx + dy * dy < 16) {  // 距离 < 4 像素
+                    isDuplicate = true
+                    break
+                }
+            }
+            if (!isDuplicate) {
+                mergedFeatures.add(feature)
+                if (mergedFeatures.size >= maxFeatures) break
+            }
+        }
+
+        Log.d(TAG, "ORB 特征提取: 找到 ${mergedFeatures.size} 个特征点")
+        return mergedFeatures
+    }
+
+    /**
+     * 计算简化的 BRIEF 描述子
+     *
+     * BRIEF 描述子：在特征点周围随机选取 N 对像素，比较它们的大小，
+     * 生成一个二进制描述子
+     */
+    private fun computeBRIEFDescriptor(
+        grayPixels: IntArray,
+        width: Int,
+        height: Int,
+        cx: Int,
+        cy: Int
+    ): IntArray {
+        // 使用 32 对随机点（生成 32 位描述子）
+        val descriptor = IntArray(32)
+        // ✅ 修复：使用 Long 类型，避免溢出
+        val random = java.util.Random(cx * 1000L + cy)  // 确定性随机
+
+        // 预定义随机偏移（相对于特征点）
+        val offsets = listOf(
+            Pair(-3, -2), Pair(-2, -3), Pair(-1, -4), Pair(1, -4),
+            Pair(2, -3), Pair(3, -2), Pair(4, -1), Pair(4, 1),
+            Pair(3, 2), Pair(2, 3), Pair(1, 4), Pair(-1, 4),
+            Pair(-2, 3), Pair(-3, 2), Pair(-4, 1), Pair(-4, -1),
+            Pair(-3, -4), Pair(-4, -3), Pair(0, -5), Pair(0, 5),
+            Pair(-5, 0), Pair(5, 0), Pair(-3, 3), Pair(3, -3),
+            Pair(-3, -3), Pair(3, 3), Pair(-2, -4), Pair(2, -4),
+            Pair(-4, -2), Pair(4, -2), Pair(-2, 4), Pair(2, 4)
+        )
+
+        // 随机选择 32 对点进行比较
+        for (i in 0 until 32) {
+            // 使用特征点坐标作为种子，生成确定的随机偏移
+            val idx1 = abs(random.nextInt()) % offsets.size
+            var idx2 = abs(random.nextInt()) % offsets.size
+            while (idx2 == idx1) {
+                idx2 = abs(random.nextInt()) % offsets.size
+            }
+
+            val (dx1, dy1) = offsets[idx1]
+            val (dx2, dy2) = offsets[idx2]
+
+            val px1 = cx + dx1
+            val py1 = cy + dy1
+            val px2 = cx + dx2
+            val py2 = cy + dy2
+
+            var value1 = 0
+            var value2 = 0
+            if (px1 in 0 until width && py1 in 0 until height) {
+                value1 = grayPixels[py1 * width + px1]
+            }
+            if (px2 in 0 until width && py2 in 0 until height) {
+                value2 = grayPixels[py2 * width + px2]
+            }
+
+            // 比较两个像素值，生成二进制位
+            descriptor[i] = if (value1 < value2) 1 else 0
+        }
+
+        return descriptor
+    }
+
+    /**
+     * 计算两个特征描述子的汉明距离
+     *
+     * 汉明距离 = 不同位的数量
+     * 值越小，特征越相似
+     */
+    private fun hammingDistance(desc1: IntArray, desc2: IntArray): Int {
+        var distance = 0
+        val minLen = minOf(desc1.size, desc2.size)
+        for (i in 0 until minLen) {
+            if (desc1[i] != desc2[i]) {
+                distance++
+            }
+        }
+        // 如果长度不同，剩余部分也算不同
+        distance += abs(desc1.size - desc2.size)
+        return distance
+    }
+
+    /**
+     * ORB 特征匹配（简化版）
+     *
+     * 使用 ORB 特征进行模板匹配，对背景变化、颜色变化、亮度变化有很好的鲁棒性
+     *
+     * @param source 大图（屏幕截图）
+     * @param template 小图（按钮模板）
+     * @param threshold 匹配阈值（0.0-1.0），建议 0.4-0.6
+     * @return 匹配结果
+     */
+    fun findTemplateOrb(
+        source: Bitmap,
+        template: Bitmap,
+        threshold: Float = 0.5f
+    ): MatchResult? {
+        // 提取特征
+        val sourceFeatures = extractOrbFeatures(source)
+        val templateFeatures = extractOrbFeatures(template)
+
+        if (sourceFeatures.isEmpty() || templateFeatures.isEmpty()) {
+            Log.w(TAG, "ORB 特征提取失败，回退到灰度匹配")
+            return findTemplateGrayscale(source, template, threshold)
+        }
+
+        Log.d(TAG, "ORB 匹配: 源图特征=${sourceFeatures.size}, 模板特征=${templateFeatures.size}")
+
+        // 滑动窗口匹配
+        var bestX = 0
+        var bestY = 0
+        var bestScore = 0f
+
+        val stepX = maxOf(1, template.width / 6)
+        val stepY = maxOf(1, template.height / 6)
+
+        for (y in 0..(source.height - template.height) step stepY) {
+            for (x in 0..(source.width - template.width) step stepX) {
+                // 计算该位置的特征匹配度
+                val score = calculateOrbSimilarity(sourceFeatures, templateFeatures, x, y)
+                if (score > bestScore) {
+                    bestScore = score
+                    bestX = x
+                    bestY = y
+                }
+            }
+        }
+
+        // 精细搜索
+        val fineStep = 1
+        val searchRange = stepX
+        for (y in (bestY - searchRange).coerceAtLeast(0)..(bestY + searchRange).coerceAtMost(source.height - template.height) step fineStep) {
+            for (x in (bestX - searchRange).coerceAtLeast(0)..(bestX + searchRange).coerceAtMost(source.width - template.width) step fineStep) {
+                val score = calculateOrbSimilarity(sourceFeatures, templateFeatures, x, y)
+                if (score > bestScore) {
+                    bestScore = score
+                    bestX = x
+                    bestY = y
+                }
+            }
+        }
+
+        Log.d(TAG, "ORB 匹配: 位置($bestX, $bestY), 置信度=${"%.2f".format(bestScore)}")
+
+        if (bestScore >= threshold) {
+            return MatchResult(
+                x = bestX + template.width / 2,
+                y = bestY + template.height / 2,
+                score = bestScore,
+                width = template.width,
+                height = template.height
+            )
+        }
+
+        return null
+    }
+
+    /**
+     * 计算 ORB 特征相似度
+     *
+     * 对于模板的每个特征点，在源图对应位置搜索最近的特征点，
+     * 如果汉明距离小于阈值，则认为匹配
+     */
+    private fun calculateOrbSimilarity(
+        sourceFeatures: List<OrbFeature>,
+        templateFeatures: List<OrbFeature>,
+        offsetX: Int,
+        offsetY: Int
+    ): Float {
+        if (templateFeatures.isEmpty()) return 0f
+
+        var matchCount = 0
+        var totalCount = 0
+
+        // 采样比较（特征点太多时采样）
+        val step = maxOf(1, templateFeatures.size / 30)  // 最多比较 30 个点
+
+        for (i in templateFeatures.indices step step) {
+            val tf = templateFeatures[i]
+            // 模板特征点在源图中的对应位置
+            val sx = tf.x + offsetX
+            val sy = tf.y + offsetY
+
+            // 在源图特征点中搜索最近邻
+            var minDistance = Int.MAX_VALUE
+            var foundMatch = false
+
+            for (sf in sourceFeatures) {
+                val dx = sf.x - sx
+                val dy = sf.y - sy
+                // 空间距离必须 < 5 像素
+                if (dx * dx + dy * dy < 25) {
+                    // 计算描述子汉明距离
+                    val dist = hammingDistance(tf.descriptor, sf.descriptor)
+                    if (dist < minDistance) {
+                        minDistance = dist
+                    }
+                    // 汉明距离 < 10 认为匹配（32位描述子）
+                    if (dist < 10) {
+                        foundMatch = true
+                        break
+                    }
+                }
+            }
+
+            // 如果找到匹配，或者在空间距离内找到最近邻且距离足够小
+            if (foundMatch || (minDistance < 12 && minDistance < Int.MAX_VALUE)) {
+                matchCount++
+            }
+            totalCount++
+        }
+
+        return if (totalCount > 0) matchCount.toFloat() / totalCount else 0f
+    }
+
+    /**
+     * ORB 匹配 + 区域搜索 + 置信度返回
+     */
+    fun findTemplateOrbInRegionWithScore(
+        screen: Bitmap,
+        template: Bitmap,
+        region: Region?,
+        threshold: Float
+    ): Pair<Point?, Float> {
+        try {
+            val searchX = region?.x ?: 0
+            val searchY = region?.y ?: 0
+            val searchW = minOf(region?.width ?: screen.width, screen.width - searchX)
+            val searchH = minOf(region?.height ?: screen.height, screen.height - searchY)
+
+            if (searchW <= 0 || searchH <= 0) {
+                return Pair(null, 0f)
+            }
+
+            val regionBitmap = try {
+                Bitmap.createBitmap(screen, searchX, searchY, searchW, searchH)
+            } catch (e: Exception) {
+                Log.e(TAG, "截取区域失败: ${e.message}")
+                return Pair(null, 0f)
+            }
+
+            if (regionBitmap.width < template.width || regionBitmap.height < template.height) {
+                regionBitmap.recycle()
+                return Pair(null, 0f)
+            }
+
+            val match = findTemplateOrb(regionBitmap, template, threshold)
+            regionBitmap.recycle()
+
+            if (match != null) {
+                return Pair(
+                    Point(match.x + searchX, match.y + searchY),
+                    match.score
+                )
+            }
+
+            return Pair(null, 0f)
+        } catch (e: Exception) {
+            Log.e(TAG, "findTemplateOrbInRegionWithScore 异常: ${e.message}", e)
+            return Pair(null, 0f)
+        }
     }
 }

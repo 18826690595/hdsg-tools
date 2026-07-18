@@ -27,7 +27,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
+import android.widget.EditText
+import android.widget.TextView
 /**
  * 主界面
  * 功能：
@@ -830,8 +831,56 @@ class MainActivity : AppCompatActivity() {
      * 显示编辑账号对话框
      */
     private fun showEditAccountDialog(account: Account) {
-        // TODO: 实现编辑账号对话框
-        Toast.makeText(this, "编辑账号：${account.username}", Toast.LENGTH_SHORT).show()
+        val dialogView = layoutInflater.inflate(R.layout.dialog_add_account, null)
+
+        val etUsername = dialogView.findViewById<EditText>(R.id.etUsername)
+        val etSuffix = dialogView.findViewById<EditText>(R.id.etSuffix)
+        val etPassword = dialogView.findViewById<EditText>(R.id.etPassword)
+        val etRemark = dialogView.findViewById<EditText>(R.id.etRemark)
+
+        // 隐藏批量添加提示（编辑时不需要）
+        val tvHint = dialogView.findViewById<TextView>(R.id.tvBatchHint)
+        tvHint?.visibility = View.GONE
+
+        // 填充当前账号数据
+        etUsername.setText(account.username)
+        etSuffix.setText(account.suffix)
+        etPassword.setText(account.password)
+        etRemark.setText(account.remark)
+
+        AlertDialog.Builder(this)
+            .setTitle("编辑账号")
+            .setView(dialogView)
+            .setPositiveButton("保存") { _, _ ->
+                val username = etUsername.text.toString().trim()
+                val suffix = etSuffix.text.toString().trim()
+                val password = etPassword.text.toString().trim()
+                val remark = etRemark.text.toString().trim()
+
+                if (username.isEmpty()) {
+                    Toast.makeText(this, "用户名不能为空", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+
+                // 更新账号
+                val updatedAccount = account.copy(
+                    username = username,
+                    suffix = suffix,
+                    password = password,
+                    remark = remark
+                )
+
+                val index = accounts.indexOfFirst { it.id == updatedAccount.id }
+                if (index >= 0) {
+                    accounts[index] = updatedAccount
+                    configManager.saveAccounts(accounts)
+                    accountAdapter.updateData(accounts)
+                    updateCounts()
+                    Toast.makeText(this, "✅ 账号已更新", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     /**

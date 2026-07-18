@@ -1,11 +1,66 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+  <component name="AndroidLayouts">
+    <shared>
+      <config />
+    </shared>
+    <layouts>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/layout/activity_main.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/layout/dialog_add_account.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/layout/dialog_edit_account.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+    </layouts>
+  </component>
   <component name="AutoImportSettings">
     <option name="autoReloadType" value="NONE" />
   </component>
   <component name="ChangeListManager">
     <list default="true" id="505d32c8-9962-4070-8e18-c212d10ebe80" name="Changes" comment="增加切换账号功能">
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/chat_page/aid_btt.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/chat_page/alliance.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/chat_page/entr_help.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/chat_page/help_btt.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/chat_page/ingots.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/chat_page/legion.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/chat_page/shards.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/chat_page/yes_aid_btt.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/home_page/test.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/home_page/vip.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/home_page/win2.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/login_page/back.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/vip_page/chest.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/vip_page/claim.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/BattlePage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gradle/8.13/executionHistory/executionHistory.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/executionHistory/executionHistory.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gradle/8.13/fileHashes/fileHashes.bin" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/fileHashes/fileHashes.bin" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gradle/8.13/fileHashes/fileHashes.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/fileHashes/fileHashes.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gradle/8.13/fileHashes/resourceHashesCache.bin" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/fileHashes/resourceHashesCache.bin" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gradle/buildOutputCleanup/buildOutputCleanup.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/buildOutputCleanup/buildOutputCleanup.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/assets/templates/settings/setting.png" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/assets/templates/settings/setting.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/MainActivity.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/MainActivity.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/model/TaskItem.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/model/TaskItem.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/BasePage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/BasePage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/ChatPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/ChatPage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/HomePage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/HomePage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/LoginPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/LoginPage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/VipPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/VipPage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/scripts/DailyTasksScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/scripts/DailyTasksScript.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/scripts/TaskRunner.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/scripts/TaskRunner.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/utils/ImageUtils.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/utils/ImageUtils.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/res/layout/dialog_add_account.xml" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/res/layout/dialog_add_account.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -15,7 +70,7 @@
   <component name="ClangdSettings">
     <option name="formatViaClangd" value="false" />
   </component>
-  <component name="ExecutionTargetManager" SELECTED_TARGET="device_and_snapshot_combo_box_target[Default::serial=127.0.0.1:5557;connection=ee174cfc]" />
+  <component name="ExecutionTargetManager" SELECTED_TARGET="device_and_snapshot_combo_box_target[Default::serial=emulator-5556;connection=bfa97d95]" />
   <component name="ExternalProjectsData">
     <projectState path="$PROJECT_DIR$">
       <ProjectState />
@@ -66,11 +121,19 @@
     "git-widget-placeholder": "master",
     "ignore.virus.scanning.warn.message": "true",
     "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "E:/projects/sgmjl/android-project",
+    "last_opened_file_path": "E:/projects/sgmjl/android-project/app/src/main/assets/templates/vip_page",
+    "run.code.analysis.last.selected.profile": "pProject Default",
     "settings.editor.selected.configurable": "vcs.Git"
   }
 }]]></component>
   <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\vip_page" />
+      <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\home_page" />
+      <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\login_page" />
+      <recent name="E:\projects\sgmjl\android-project\app\src\main\res\layout" />
+      <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\settings" />
+    </key>
     <key name="CopyKotlinDeclarationDialog.RECENTS_KEY">
       <recent name="com.gameauto.pages" />
     </key>
@@ -175,7 +238,23 @@
       <option name="project" value="LOCAL" />
       <updated>1784307136762</updated>
     </task>
-    <option name="localTasksCounter" value="4" />
+    <task id="LOCAL-00004" summary="增加切换账号功能">
+      <option name="closed" value="true" />
+      <created>1784307772077</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1784307772077</updated>
+    </task>
+    <task id="LOCAL-00005" summary="增加切换账号功能">
+      <option name="closed" value="true" />
+      <created>1784308123971</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1784308123971</updated>
+    </task>
+    <option name="localTasksCounter" value="6" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
@@ -183,17 +262,28 @@
     <MESSAGE value="增加切换账号功能" />
     <option name="LAST_COMMIT_MESSAGE" value="增加切换账号功能" />
   </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <line-breakpoint enabled="true" type="kotlin-line">
+          <url>file://$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/ChatPage.kt</url>
+          <line>256</line>
+          <option name="timeStamp" value="9" />
+        </line-breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
+  </component>
   <component name="play_dynamic_filters_status">
     <option name="appIdToCheckInfo">
       <map>
         <entry key="com.gameauto">
           <value>
-            <CheckInfo lastCheckTimestamp="1784289441584" />
+            <CheckInfo lastCheckTimestamp="1784383319170" />
           </value>
         </entry>
         <entry key="com.gameauto.test">
           <value>
-            <CheckInfo lastCheckTimestamp="1784289441584" />
+            <CheckInfo lastCheckTimestamp="1784383319170" />
           </value>
         </entry>
       </map>

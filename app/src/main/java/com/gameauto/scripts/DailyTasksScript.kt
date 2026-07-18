@@ -31,6 +31,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
         return withContext(Dispatchers.IO) {
             val results = mutableMapOf<String, Boolean>()
 
+            service.log("📋 收到任务列表: $taskIds")  // ✅ 添加这行
+
             for (taskId in taskIds) {
                 service.log("开始执行任务: $taskId")
                 val success = runTask(taskId)
@@ -51,7 +53,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 "email" -> runEmailTask()
                 "idle_reward" -> runIdleRewardTask()
                 "daily_gift" -> runDailyGiftTask()
-                "vip" -> runVipTask()
+                "vip_reward" -> runVipTask()
                 "arena" -> runArenaTask(3)
                 "store" -> runStoreTask()
                 "recruit" -> runRecruitTask()
@@ -63,7 +65,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 "chat" -> runChatTask()
                 "friend_gift" -> runFriendGiftTask()
                 "friendship_5" -> runFriendGiftTask()
-                "legion_help" -> runLegionHelpTask()
+                "legion_help_5" -> runLegionHelpTask()
+                "alliance_help_5" -> runAllianceHelpTask()
                 else -> {
                     service.log("未知任务ID: $taskId")
                     false
@@ -130,11 +133,16 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
      */
     private suspend fun runVipTask(): Boolean {
         return try {
-            homePage.goHome()
             // TODO: 实现领取VIP奖励逻辑
-            // homePage.enterVip().claimReward().backToHome()
-            service.log("领取VIP奖励 - 待实现")
-            false
+            service.log("领取VIP奖励")
+            val vipPage = homePage.enterVip()
+            if (vipPage == null) {
+                service.log("❌ 进入vip页面失败")
+                return false
+            }
+            val success = vipPage.tapClaimChest()
+            service.log("领取VIP奖励成功")
+            success
         } catch (e: Exception) {
             service.log("领取VIP奖励失败: ${e.message}")
             false
@@ -236,7 +244,6 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
      */
     private suspend fun runChatTask(): Boolean {
         return try {
-            homePage.goHome()
             // TODO: 实现发送聊天消息逻辑
             service.log("执行发送聊天消息")
             val chatPage = homePage.enterChat()
@@ -259,7 +266,6 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
      */
     private suspend fun runFriendGiftTask(): Boolean {
         return try {
-            homePage.goHome()
             // TODO: 实现赠送友情点逻辑
             service.log("一键赠送友情点")
             val friendPage = homePage.enterFriend()
@@ -281,12 +287,36 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
      */
     private suspend fun runLegionHelpTask(): Boolean {
         return try {
-            homePage.goHome()
             // TODO: 实现军团帮助逻辑
-            service.log("军团帮助 - 待实现")
-            false
+            val chatPage = homePage.enterChat()
+            if (chatPage == null) {
+                service.log("❌ 进入聊天页面失败")
+                return false
+            }
+            val successLegionHelp = chatPage.legionHelp()
+            service.log(if (successLegionHelp) "✅ 军团援助成功" else "❌ 军团援助失败")
+            successLegionHelp
+
         } catch (e: Exception) {
             service.log("军团帮助失败: ${e.message}")
+            false
+        }
+    }
+
+    private suspend fun runAllianceHelpTask(): Boolean {
+        return try {
+            // TODO: 实现军团帮助逻辑
+            val chatPage = homePage.enterChat()
+            if (chatPage == null) {
+                service.log("❌ 进入聊天页面失败")
+                return false
+            }
+            val successAllianceHelp = chatPage.allianceHelp()
+            service.log(if (successAllianceHelp) "✅ 联盟援助成功" else "❌ 联盟援助失败")
+            successAllianceHelp
+
+        } catch (e: Exception) {
+            service.log("联盟帮助失败: ${e.message}")
             false
         }
     }
