@@ -22,6 +22,8 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
         private const val TEMPLATE_PAGE_INDICATOR = "templates/friend/page_indicator.png"
         private const val TEMPLATE_GIFT_BTN = "templates/friend/gift_btn.png"
         private const val TEMPLATE_GIFT_ALL = "templates/friend_page/gift_all_btn.png"
+        // 切磋
+        private const val TEMPLATE_SPAR = "templates/friend_page/spar.png"
 
         // 一键赠礼按钮区域参数
         private val GIFT_ALL_REGION = ImageUtils.Region(
@@ -29,6 +31,16 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
             y = 1050,
             width = 300,
             height = 100
+        )
+
+
+
+        // 切磋区域 30,900,675,380
+        private val SPAR_REGION = ImageUtils.Region(
+            x = 30,
+            y = 900,
+            width = 675,
+            height = 380
         )
 
 
@@ -77,32 +89,24 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun giftAllInOne(): Boolean {
         Log.d(TAG, "尝试一键赠礼...")
+        // 点击好友列表，确认在好友列表
+        delay(500)
+        clickFriendList()
 
-        val startTime = System.currentTimeMillis()
-        val timeout = 5000L  // 5 秒超时
-        var attempt = 0
+        val clicked = clickImage(
+            templateFileName = TEMPLATE_GIFT_ALL,
+            region = GIFT_ALL_REGION,
+            threshold = 0.8f
+        )
 
-        while (System.currentTimeMillis() - startTime < timeout) {
-            attempt++
-            Log.d(FriendPage.TAG, "⏳ 第 $attempt 次检测一键赠礼按钮...")
-
-            val clicked = clickImage(
-                templateFileName = TEMPLATE_GIFT_ALL,
-                region = GIFT_ALL_REGION,
-                threshold = 0.8f
-            )
-
-            if (clicked) {
-                Log.d(FriendPage.TAG, "✅ 通过图像识别点击一键赠礼（耗时 ${System.currentTimeMillis() - startTime}ms）")
-                delay(300)
-                return true
-            }
-
-            // 等待 300ms 再试
+        if (clicked) {
+            Log.d(FriendPage.TAG, "✅ 通过图像识别点击一键赠礼")
             delay(300)
+            return true
         }
 
-        Log.d(FriendPage.TAG, "❌ 5秒内未找到一键赠礼按钮，共尝试 $attempt 次")
+
+        Log.d(FriendPage.TAG, "❌ 未找到一键赠礼按钮")
         return false
     }
 
@@ -132,6 +136,61 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
         }
 
         return success
+    }
+
+
+    // 点击好友头像
+    suspend fun clickFriendAvatar() {
+        // 滑动到顶部
+        // swipeBy(x = 300, y = 300, deltaX = 20, deltaY = 600, duration = 300)
+
+
+        tapPercent(0.12f, 0.2f)
+        Log.d(FriendPage.TAG, "点击好友头像")
+        delay(300)
+
+
+    }
+
+
+    // 与玩家切磋
+    suspend fun spar(): BattlePage? {
+
+        //点击好友头像
+        clickFriendAvatar()
+
+        //点击切磋
+        val clickSpar = clickImage(
+            templateFileName = TEMPLATE_SPAR,
+            region = SPAR_REGION,
+            threshold = 0.8f
+        )
+
+        if (clickSpar) {
+            Log.d(FriendPage.TAG, "✅ 通过图像识别点击切磋")
+            delay(300)
+            return BattlePage(service)
+        }
+
+        return null
+
+
+    }
+
+
+    // 点击进入好友列表
+    suspend fun clickFriendList() {
+
+        // 图像识别点击返回 暂无需求
+
+
+        // 通过坐标点击返回
+        tapPercent(0.88f, 0.95f)
+        Log.d(FriendPage.TAG, "点击好友列表")
+        delay(300)
+
+
+
     }
 
 

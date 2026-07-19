@@ -310,6 +310,7 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
             val backClick = clickImage(
                 templateFileName = BACK_TEMPLATE,
                 region = BACK_REGION,
+                timeoutMs = 1000,
                 threshold = 0.8f
             )
             if (backClick){
@@ -488,7 +489,7 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         delay(3000)
 
         val homePage = HomePage(service)
-        val cleanSuccess = homePage.ensureHomePageClean(timeoutMs = 10000L)
+        val cleanSuccess = homePage.ensureHomePageClean(timeoutMs = 18000L)
 
         if (cleanSuccess) {
             Log.d(TAG, "✅ 登录完成，首页已清理干净")

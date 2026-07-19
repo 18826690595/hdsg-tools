@@ -961,40 +961,91 @@ abstract class BasePage(
     }
 
     /**
-     * 通过图像识别查找并点击指定元素
-     *
-     * 使用示例：
-     * ```kotlin
-     * // 全屏搜索并点击
-     * clickImage("templates/run_game.png")
-     *
-     * // 指定区域搜索并点击
-     * clickImage("templates/run_game.png", ImageUtils.Region(200, 880, 350, 300))
-     * ```
+     * 通过图像识别查找并点击指定元素（持续轮询模式）
      *
      * @param templateFileName 模板文件名
      * @param region 搜索区域（null 表示全图搜索）
      * @param threshold 匹配阈值
+     * @param timeoutMs 超时时间（毫秒），默认 3000ms（3秒）
+     * @param intervalMs 每次轮询间隔（毫秒），默认 50ms
      * @return true = 找到并点击成功
      */
     protected suspend fun clickImage(
         templateFileName: String,
         region: ImageUtils.Region? = null,
-        threshold: Float = 0.8f
+        threshold: Float = 0.8f,
+        timeoutMs: Long = 3000,
+        intervalMs: Long = 50
     ): Boolean {
-        val point = findImage(templateFileName, region, threshold)
-        if (point == null) {
-            return false
+        val startTime = System.currentTimeMillis()
+        var attempt = 0
+        var lastScore = 0f  // 记录最后一次匹配的最高置信度
+
+        while (System.currentTimeMillis() - startTime < timeoutMs) {
+            attempt++
+            Log.d(TAG, "clickImage: 🔄 第 $attempt 次轮询 (${System.currentTimeMillis() - startTime}ms) → $templateFileName")
+
+            // 1. 截图
+            val screenshot = service.captureScreen()
+            if (screenshot == null) {
+                Log.w(TAG, "clickImage: 截图失败")
+                delay(intervalMs)
+                continue
+            }
+
+            // 2. 加载模板
+            val template = loadTemplate(templateFileName)
+            if (template == null) {
+                screenshot.recycle()
+                Log.w(TAG, "clickImage: 模板加载失败 → $templateFileName")
+                return false
+            }
+
+            try {
+                // 3. 预处理（灰度 + 增强对比度）
+                val processedScreen = ImageUtils.preprocessForMatching(screenshot)
+                val processedTemplate = ImageUtils.preprocessForMatching(template)
+
+                // 4. 执行匹配，获取匹配点和置信度
+                val (point, score) = if (region != null) {
+                    ImageUtils.findTemplateInRegionWithScore(processedScreen, processedTemplate, region, threshold)
+                } else {
+                    ImageUtils.findTemplateWithScore(processedScreen, processedTemplate, threshold)
+                }
+
+                // 释放预处理图片
+                processedScreen.recycle()
+                processedTemplate.recycle()
+
+                // 记录本次置信度
+                lastScore = score
+
+                // 5. 判断结果
+                if (point != null) {
+                    val clicked = tap(point.x, point.y)
+                    if (clicked) {
+                        Log.d(TAG, "clickImage: ✅ 点击成功 ($templateFileName) → (${point.x}, ${point.y}), 置信度=${"%.2f".format(score)}，耗时 ${System.currentTimeMillis() - startTime}ms")
+                    } else {
+                        Log.w(TAG, "clickImage: ⚠️ 找到但点击失败 ($templateFileName)")
+                    }
+                    return clicked
+                } else {
+                    // ❌ 匹配失败，打印当前最高置信度
+                    Log.d(TAG, "clickImage: ❌ 匹配失败，当前最高置信度=${"%.2f".format(score)} (阈值=$threshold)")
+                }
+            } finally {
+                screenshot.recycle()
+                template.recycle()
+            }
+
+            // 等待下一次轮询
+            delay(intervalMs)
         }
-        val clicked = tap(point.x, point.y)
-        if (clicked) {
-            Log.d(TAG, "clickImage: ✅ 已点击 ($templateFileName) → (${point.x}, ${point.y})")
-        } else {
-            Log.w(TAG, "clickImage: ⚠️ 找到但点击失败 ($templateFileName)")
-        }
-        return clicked
+
+        // 超时后输出最后一次置信度
+        Log.w(TAG, "clickImage: ❌ 超时 ${timeoutMs}ms，共轮询 $attempt 次，仍未找到 $templateFileName，最后一次最高置信度=${"%.2f".format(lastScore)} (阈值=$threshold)")
+        return false
     }
-    
 
     
     /**
@@ -1224,15 +1275,5 @@ abstract class BasePage(
 
 
 
-    suspend fun battle(num: Int = 0): Boolean {
-
-
-        tapPercent(0.08f, 0.1f)
-        Log.d(HomePage.TAG, "点击vip入口")
-        delay(300)
-        Log.w(TAG, "未进入战斗页面")
-        return false
-
-    }
 
 }

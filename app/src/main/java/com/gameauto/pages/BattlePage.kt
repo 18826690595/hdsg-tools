@@ -17,11 +17,13 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
         private const val TAG = "BattlePage"
 
         // ==================== 模板常量 ====================
-        //领取按钮
-        private const val TEMPLATE_CLAIM = "templates/vip_page/claim.png"
+        // 出战按钮
+        private const val TEMPLATE_BATTLE = "templates/battle_page/battle.png"
+        // 确定按钮
+        private const val TEMPLATE_CONFIRM = "templates/battle_page/confirm.png"
 
-        // vip经验宝箱
-        private const val TEMPLATE_CHEST_BTN = "templates/vip_page/chest.png"
+        // 跳过战斗
+        private const val TEMPLATE_SKIP = "templates/battle_page/skip.png"
 
         // ==================== 区域常量 ====================
 
@@ -32,6 +34,23 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
             height = 1280
         )
 
+        // 按钮所在区域 50,1000,670,160
+        private val BTT_REGION = ImageUtils.Region(
+            x = 50,
+            y = 1000,
+            width = 670,
+            height = 160
+        )
+
+
+        // 按钮所在区域 50,1000,670,160
+        private val END_REGION = ImageUtils.Region(
+            x = 50,
+            y = 1000,
+            width = 370,
+            height = 160
+        )
+
     }
 
     /**
@@ -39,7 +58,7 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
      */
     override suspend fun isCurrentPage(): Boolean {
         return hasImageInRegion(
-            templateFileName = TEMPLATE_CHEST_BTN,
+            templateFileName = TEMPLATE_BATTLE,
             threshold = 0.8f
         )
     }
@@ -62,50 +81,45 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
     /**
      * 战斗操作
      */
-    // SettingsPage.kt
-    suspend fun claimChest(): Boolean {
-        Log.d(TAG, "领取vip宝箱")
+    suspend fun waitForFightEnd(): Boolean {
+        Log.d(TAG, "战斗操作")
 
-        // 点击宝箱按钮
-        val clicked = clickByImageInRegion(
-            templateFileName = TEMPLATE_CLAIM,
-            region = ALL_REGION,
+        // 点击出战按钮
+        val clicked = clickImage(
+            templateFileName = TEMPLATE_BATTLE,
+            region = BTT_REGION,
             threshold = 0.8f
         )
         if (clicked) {
-            Log.d(TAG, "✅ 点击宝箱成功")
-            delay(1000)
+            Log.d(TAG, "✅ 点击出战成功")
+            delay(500)
 
-            // 点击领取按钮
-            val confirm = clickByImageInRegion(
-                templateFileName = TEMPLATE_CHEST_BTN,
-                region = ALL_REGION,
+            // 点击跳过战斗
+            val confirm = clickImage(
+                templateFileName = TEMPLATE_SKIP,
+                region = BTT_REGION,
                 threshold = 0.8f
             )
-
             if (confirm) {
-                Log.d(TAG, "✅ 领取vip奖励成功")
-                delay(300)
-                return true
+                Log.d(TAG, "✅ 跳过战斗")
+                delay(500)
+                // 点击确定退出战斗页面
+                val confirm = clickImage(
+                    templateFileName = TEMPLATE_CONFIRM,
+                    region = END_REGION,
+                    threshold = 0.8f
+                )
+                if (confirm) {
+                    Log.d(TAG, "✅ 确定战斗结束")
+                    delay(500)
+                    return true
+                }
             }
         }
-        Log.w(TAG, "领取vip奖励失败")
+        Log.w(TAG, "战斗失败")
         return false
     }
 
-    suspend fun tapClaimChest(): Boolean {
-        Log.d(TAG, "领取vip宝箱")
-
-        // 点击宝箱按钮
-        tapPercent(0.92f, 0.23f)
-        delay(300)
-
-        // 点击领取按钮
-        tapPercent(0.5f, 0.55f)
-        delay(300)
-        Log.w(TAG, "领取vip奖励成功")
-        return true
-    }
 
 
 }

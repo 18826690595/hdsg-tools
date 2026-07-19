@@ -1,190 +1,149 @@
+// pages/ArenaPage.kt
 package com.gameauto.pages
 
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
+import com.gameauto.utils.ImageUtils
 
 /**
- * 竞技场页面对象
+ * 试炼塔页面
  */
-class ArenaPage(
-    service: GameAccessibilityService,
-    private val homePage: HomePage
-) : BasePage(service) {
-    
+class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
+
     companion object {
-        const val TAG = "ArenaPage"
-        
-        // 竞技场页面元素位置
-        const val CHALLENGE_BTN_X = 0.50f
-        const val CHALLENGE_BTN_Y = 0.85f
-        
-        const val BATTLE_BTN_X = 0.66f
-        const val BATTLE_BTN_Y = 0.85f
-        
-        const val CLOSE_BTN_X = 0.95f
-        const val CLOSE_BTN_Y = 0.05f
+
+
+
+        private const val TAG = "ArenaPage"
+
+        // ==================== 模板常量 ====================
+        //跳过勾选按钮
+        private const val TEMPLATE_ARENA_PK = "templates/arena_page/arena_pk.png"
+        // 确定
+        private const val TEMPLATE_CONFIRM = "templates/arena_page/confirm.png"
+        // 免费招募
+        private const val TEMPLATE_PK = "templates/arena_page/pk.png"
+
+        // ==================== 区域常量 ====================
+
+        private val ALL_REGION = ImageUtils.Region(
+            x = 0,
+            y = 0,
+            width = 720,
+            height = 1280
+        )
+
+
+        // home挑战按钮区域
+        private val ARENA_PK_REGION = ImageUtils.Region(
+            x = 115,
+            y = 1015,
+            width = 580,
+            height = 220
+        )
+
+        // 挑战完成区域
+        private val END_REGION = ImageUtils.Region(
+            x = 30,
+            y = 1080,
+            width = 680,
+            height = 200
+        )
+        // 挑战页挑战区域
+        private val PK_REGION = ImageUtils.Region(
+            x = 420,
+            y = 460,
+            width = 248,
+            height = 268
+        )
+
     }
 
     /**
-     * 检测是否在竞技场页面
+     * 判断是否在设置页面
      */
     override suspend fun isCurrentPage(): Boolean {
-        Log.d(TAG, "检测是否在竞技场页面")
-        
-        val title = findNodeByText("竞技场") ?: findNodeByText("竞技")
-        if (title != null) {
-            Log.d(TAG, "✅ 找到竞技场页面标题")
-            return true
+        return hasImageInRegion(
+            templateFileName = TEMPLATE_ARENA_PK,
+            threshold = 0.8f
+        )
+    }
+
+    /**
+     * 等待设置页面加载
+     */
+    suspend fun waitForPageLoad(timeout: Long = 5000L): Boolean {
+        val startTime = System.currentTimeMillis()
+        while (System.currentTimeMillis() - startTime < timeout) {
+            if (isCurrentPage()) return true
+            delay(300)
         }
-        
-        val challengeBtn = findNodeByText("挑战") ?: findNodeByText("出战")
-        if (challengeBtn != null) {
-            Log.d(TAG, "✅ 找到挑战按钮")
-            return true
-        }
-        
-        Log.d(TAG, "❌ 当前不在竞技场页面")
         return false
     }
 
-    /**
-     * 执行竞技场挑战
-     * 
-     * @param count 挑战次数
-     * @return 是否成功完成所有挑战
-     */
-    suspend fun doChallenge(count: Int = 3): Boolean {
-        Log.d(TAG, "执行竞技场挑战，次数：$count")
-        
-        // 确认在竞技场页面
-        if (!isCurrentPage()) {
-            Log.w(TAG, "不在竞技场页面，无法挑战")
-            return false
+
+    suspend fun pkChallenge(): Boolean {
+        // 点击对手挑战按钮
+        val clickedNoFree = clickImage(
+            templateFileName = TEMPLATE_PK,
+            region = PK_REGION,
+            threshold = 0.8f
+        )
+        if (clickedNoFree) {
+            Log.d(TAG, "✅ 挑战对手")
+            delay(300)
+
+            // 点击对手挑战按钮
+            val clickedConfirm = clickImage(
+                templateFileName = TEMPLATE_CONFIRM,
+                region = END_REGION,
+                timeoutMs = 12000,
+                threshold = 0.8f
+            )
+            if (clickedConfirm) {
+                Log.d(TAG, "✅ 点击确定")
+                delay(300)
+                return true
+            }
         }
-        
-        var successCount = 0
-        var retryCount = 0
-        
-        while (successCount < count && retryCount < count * 2) {
-            // 执行单次挑战
-            if (doSingleChallenge()) {
-                successCount++
-                Log.d(TAG, "挑战成功，已完成 $successCount/$count 次")
-                
-                // 等待战斗结束
-                waitForBattleEnd()
-            } else {
+        return false
+    }
+
+
+    /**
+     * 购买名将令
+     *
+     * 待完成无法跳过战斗的场景
+     */
+    suspend fun doChallenge(
+        count: Int = 1
+    ): Boolean {
+        Log.d(TAG, "竞技场操作")
+        delay(300)
+        tapPercent(0.33f, 0.20f)
+        delay(500)
+
+        // 点击竞技场挑战按钮
+        val clickedSkip = clickImage(
+            templateFileName = TEMPLATE_ARENA_PK,
+            region = ARENA_PK_REGION,
+            threshold = 0.8f
+        )
+        if (clickedSkip) {
+            Log.d(TAG, "✅ 竞技场挑战")
+            delay(300)
+            var retryCount = 0
+            while (retryCount< count ){
+                pkChallenge()
                 retryCount++
-                Log.w(TAG, "挑战失败，重试次数：$retryCount")
-                
-                // 智能恢复
-                arenaRecovery()
             }
-            
-            delay(2000)
+
         }
-        
-        val success = successCount >= count
-        Log.d(TAG, if (success) "✅ 竞技场挑战完成" else "⚠️ 竞技场挑战未完成")
-        
-        return success
+        tapPercent(0.03f, 0.95f)
+
+        Log.w(TAG, "❌ 竞技场失败")
+        return false
     }
 
-    /**
-     * 执行单次挑战
-     */
-    private suspend fun doSingleChallenge(): Boolean {
-        Log.d(TAG, "执行单次挑战")
-        
-        // 点击挑战按钮
-        val challengeBtn = findNodeByText("挑战") ?: findNodeByText("挑战对手")
-        if (challengeBtn == null) {
-            // 图像识别或坐标点击
-            if (!clickByTemplateFile("challenge_btn.png", 0.8f)) {
-                tapPercent(CHALLENGE_BTN_X, CHALLENGE_BTN_Y)
-            }
-        } else {
-            clickNodeSafe(challengeBtn)
-        }
-        
-        delay(1000)
-        
-        // 点击出战按钮
-        val battleBtn = findNodeByText("出战") ?: findNodeByText("确认")
-        if (battleBtn != null && clickNodeSafe(battleBtn)) {
-            return true
-        }
-        
-        return tapPercent(BATTLE_BTN_X, BATTLE_BTN_Y)
-    }
 
-    /**
-     * 等待战斗结束
-     */
-    private suspend fun waitForBattleEnd(): Boolean {
-        Log.d(TAG, "等待战斗结束")
-        
-        // 等待战斗结算页面出现
-        return waitForImage("battle_result.png", timeout = 30000) ||
-               waitForText("结算", timeout = 30000) ||
-               waitForText("完成", timeout = 30000)
-    }
-
-    /**
-     * 智能恢复
-     */
-    private suspend fun arenaRecovery() {
-        Log.d(TAG, "执行竞技场智能恢复")
-        
-        // 关闭可能的弹窗
-        closePopup()
-        
-        // 如果不在竞技场页面，重新进入
-        if (!isCurrentPage()) {
-            homePage.goHome()
-            homePage.enterArena()
-        }
-    }
-
-    /**
-     * 返回首页
-     */
-    suspend fun backToHome(): HomePage {
-        Log.d(TAG, "返回首页")
-        
-        // 关闭可能的结果页面
-        closePage()
-        closePage()
-        
-        delay(1000)
-        homePage.goHome()
-        
-        return homePage
-    }
-
-    /**
-     * 关闭页面
-     */
-    private suspend fun closePage() {
-        val closeBtn = findNodeByText("关闭") ?: findNodeByText("确定")
-        if (closeBtn != null) {
-            clickNodeSafe(closeBtn)
-            delay(500)
-            return
-        }
-        
-        tapPercent(CLOSE_BTN_X, CLOSE_BTN_Y)
-        goBack()
-    }
-
-    /**
-     * 关闭弹窗
-     */
-    private suspend fun closePopup() {
-        val confirmBtn = findNodeByText("确定") ?: findNodeByText("确认")
-        if (confirmBtn != null) {
-            clickNodeSafe(confirmBtn)
-            delay(500)
-        }
-    }
 }

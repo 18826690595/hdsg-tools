@@ -25,6 +25,9 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         const val HOME_PAGE_CHAT = "templates/home_page/chat_page.png"
         // vip入口
         const val HOME_PAGE_VIP = "templates/home_page/vip.png"
+        // 首页特征元素-擂台
+        const val HOME_TEMPLATE = "templates/home_page/home_page.png"
+
 
         // 弹窗1搜索区域
         private val POPUP2_REGION = ImageUtils.Region(
@@ -40,6 +43,15 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             y = 210,
             width = 80,
             height = 80
+        )
+
+
+        // 首页检测擂台icon
+        private val ARENA_REGION = ImageUtils.Region(
+            x = 100,
+            y = 510,
+            width = 300,
+            height = 300
         )
 
         // 所有弹窗模板
@@ -59,8 +71,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         const val ACTIVITY_ICON_X = 0.15f
         const val ACTIVITY_ICON_Y = 0.70f
 
-        // 首页特征元素
-        const val HOME_TEMPLATE = "templates/home_page/home_page.png"
+
     }
 
     // ==================== 检测方法 ====================
@@ -78,17 +89,20 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
      * - 不关闭弹窗
      * - 只做图像识别
      */
-    suspend fun inHome(): Boolean {
+    suspend fun inHome(timeout: Long = 1000L): Boolean {
         Log.d(TAG, "检测是否在首页")
+
+        // 可能是弹窗遮挡，执行处理
+        closePopup(timeout)
+
+
+
+
+
 
         val hasHomeIcon = hasImageInRegion(
             templateFileName = HOME_TEMPLATE,
-            region = ImageUtils.Region(
-                x = 200,
-                y = 510,
-                width = 300,
-                height = 380
-            ),
+            region = ARENA_REGION,
             threshold = 0.8f
         )
 
@@ -96,6 +110,8 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             Log.d(TAG, "✅ 通过图像识别检测到首页")
             return true
         }
+
+
 
         Log.d(TAG, "❌ 当前不在首页")
         return false
@@ -112,31 +128,35 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
     suspend fun goHomeFast(): Boolean {
         Log.d(TAG, "快速返回首页")
 
-        // 滑动到最左
-        swipeBy(x = 200, y = 600, deltaX = 600, deltaY = 20, duration = 300)
 
-        // 检查是否已在首页
-        if (inHome()) {
-            Log.d(TAG, "已在首页")
-            return true
-        }
-
-        // 尝试返回首页，最多 5 次
+        // 尝试返回首页，最多 5 次（先不处理弹窗）
+        val maxRetries = 5
         var retryCount = 0
-        while (!inHome() && retryCount < 5) {
+        while (retryCount < maxRetries) {
             Log.d(TAG, "尝试返回首页，第 ${retryCount + 1} 次")
-            tapPercent(0.035f, 0.96f)
-            delay(500)
+            var i = 0
+            while (i < 3){
+                if (retryCount < 2){
+                    tapPercent(0.015f, 0.96f)
+                }
+
+                tapPercent(0.05f, 0.97f)
+                delay(500)
+                i++
+            }
+            // 滑动到最左
+            swipeBy(x = 200, y = 600, deltaX = 600, deltaY = 20, duration = 300)
+            delay(300)
+
+            if (inHome()){
+                Log.d(TAG, "✅ 成功回到首页")
+                return true
+            }
+
+
             retryCount++
         }
-
-        val success = inHome()
-        if (success) {
-            Log.d(TAG, "✅ 成功回到首页")
-        } else {
-            Log.w(TAG, "⚠️ 无法回到首页")
-        }
-        return success
+        return false
     }
 
     /**
@@ -293,7 +313,6 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             Log.w(TAG, "无法回到首页，进入邮件页面可能失败")
         }
 
-        clickMailIcon()
         delay(1000)
         return EmailPage(service, this)
     }
@@ -301,16 +320,27 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
     /**
      * 进入竞技场页面
      */
-    suspend fun enterArena(): ArenaPage {
+    suspend fun enterArena(): ArenaPage? {
         Log.d(TAG, "进入竞技场页面")
 
         if (!goHomeFast()) {
             Log.w(TAG, "无法回到首页，进入竞技场可能失败")
         }
+        val clickButtonIcon = clickImage(
+            templateFileName = HOME_TEMPLATE,
+            region = ARENA_REGION,
+            threshold = 0.8f
+        )
 
-        clickArenaIcon()
-        delay(1000)
-        return ArenaPage(service, this)
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击擂台入口")
+            delay(300)
+            return ArenaPage(service)
+        }
+
+
+        delay(300)
+        return null
     }
 
     /**
@@ -323,7 +353,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             Log.w(TAG, "无法回到首页，进入副本可能失败")
         }
 
-        clickDungeonIcon()
+
         delay(1000)
         return DungeonPage(service, this)
     }
@@ -338,7 +368,6 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             Log.w(TAG, "无法回到首页，进入活动可能失败")
         }
 
-        clickActivityIcon()
         delay(1000)
         return ActivityPage(service, this)
     }
@@ -429,65 +458,60 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         return VipPage(service)
     }
 
-    // ==================== 私有方法：点击各图标 ====================
 
-    private fun clickMailIcon(): Boolean {
-        Log.d(TAG, "点击邮件图标")
-
-        val mailBtn = findNodeByText("邮件") ?: findNodeByDesc("邮件")
-        if (mailBtn != null && clickNodeSafe(mailBtn)) {
-            return true
+    // 试炼塔入口
+    suspend fun enterTower(): TowerPage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "无法回到首页")
+            return null
         }
+        delay(300)
 
-        if (clickByTemplateFile("mail_icon.png", 0.8f)) {
-            return true
-        }
-
-        return tapPercent(MAIL_ICON_X, MAIL_ICON_Y)
+        tapPercent(0.7f, 0.45f)
+        Log.d(TAG, "点击试炼塔入口")
+        delay(300)
+        return TowerPage(service)
     }
 
-    private fun clickArenaIcon(): Boolean {
-        Log.d(TAG, "点击竞技场图标")
-
-        val arenaBtn = findNodeByText("竞技场") ?: findNodeByText("竞技")
-        if (arenaBtn != null && clickNodeSafe(arenaBtn)) {
-            return true
+    // 商店入口
+    suspend fun enterStore(): StorePage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "无法回到首页")
+            return null
         }
+        delay(300)
+        // 滑动到最右边
+        val res = swipeBy(x = 600, y = 800, deltaX = -400, deltaY = 0, duration = 400)
+        Log.d(TAG, "首页滑动到最右${res}")
 
-        if (clickByTemplateFile("arena_icon.png", 0.8f)) {
-            return true
-        }
+        delay(500)
 
-        return tapPercent(ARENA_ICON_X, ARENA_ICON_Y)
+        tapPercent(0.7f, 0.60f)
+        Log.d(TAG, "点击商店入口")
+        delay(500)
+        return StorePage(service)
     }
 
-    private fun clickDungeonIcon(): Boolean {
-        Log.d(TAG, "点击副本图标")
-
-        val dungeonBtn = findNodeByText("副本") ?: findNodeByText("挑战")
-        if (dungeonBtn != null && clickNodeSafe(dungeonBtn)) {
-            return true
+    // 将军府入口
+    suspend fun enterRecruit(): RecruitPage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "无法回到首页")
+            return null
         }
+        delay(300)
+        // 滑动到最右边
+        val res = swipeBy(x = 600, y = 800, deltaX = -400, deltaY = 0, duration = 400)
+        Log.d(TAG, "首页滑动到最右${res}")
 
-        if (clickByTemplateFile("dungeon_icon.png", 0.8f)) {
-            return true
-        }
+        delay(500)
 
-        return tapPercent(DUNGEON_ICON_X, DUNGEON_ICON_Y)
+
+        //点击将军府
+        tapPercent(0.33f, 0.50f)
+        Log.d(TAG, "点击将军府入口")
+        delay(500)
+        return RecruitPage(service)
     }
 
-    private fun clickActivityIcon(): Boolean {
-        Log.d(TAG, "点击活动图标")
 
-        val activityBtn = findNodeByText("活动") ?: findNodeByText("福利")
-        if (activityBtn != null && clickNodeSafe(activityBtn)) {
-            return true
-        }
-
-        if (clickByTemplateFile("activity_icon.png", 0.8f)) {
-            return true
-        }
-
-        return tapPercent(ACTIVITY_ICON_X, ACTIVITY_ICON_Y)
-    }
 }

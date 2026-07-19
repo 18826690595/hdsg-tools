@@ -1,4 +1,5 @@
 package com.gameauto.scripts
+import com.gameauto.pages.BattlePage
 import com.gameauto.pages.HomePage
 import com.gameauto.service.GameAccessibilityService
 import kotlinx.coroutines.Dispatchers
@@ -54,9 +55,9 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 "idle_reward" -> runIdleRewardTask()
                 "daily_gift" -> runDailyGiftTask()
                 "vip_reward" -> runVipTask()
-                "arena" -> runArenaTask(3)
-                "store" -> runStoreTask()
-                "recruit" -> runRecruitTask()
+                "arena_3" -> runArenaTask(3)
+                "shop_1" -> runStoreTask()
+                "recruit_1" -> runRecruitTask()
                 "explore" -> runExploreTask(3)
                 "trials" -> runDungeonTask("trial_tower", 3)
                 "legion_copy" -> runDungeonTask("legion_copy", 2)
@@ -67,6 +68,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 "friendship_5" -> runFriendGiftTask()
                 "legion_help_5" -> runLegionHelpTask()
                 "alliance_help_5" -> runAllianceHelpTask()
+                "tower_3" -> runTowerTask(3)
                 else -> {
                     service.log("未知任务ID: $taskId")
                     false
@@ -155,11 +157,14 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
      */
     private suspend fun runArenaTask(count: Int): Boolean {
         return try {
-            homePage.goHome()
             val arenaPage = homePage.enterArena()
+            if (arenaPage == null) {
+                service.log("❌ 进入擂台页面失败")
+                return false
+            }
             val success = arenaPage.doChallenge(count)
-            arenaPage.backToHome()
             success
+
         } catch (e: Exception) {
             service.log("竞技场挑战失败: ${e.message}")
             false
@@ -171,11 +176,18 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
      */
     private suspend fun runStoreTask(): Boolean {
         return try {
-            homePage.goHome()
-            // TODO: 实现商铺购买逻辑
-            // homePage.enterStore().doPurchase().backToHome()
-            service.log("商铺购买 - 待实现")
-            false
+            val storePage = homePage.enterStore()
+            if (storePage == null) {
+                service.log("❌ 进入商店页面失败")
+                return false
+            }
+
+            if (storePage.doBuy()) {
+                service.log("商铺购买完成")
+            }
+            true
+
+
         } catch (e: Exception) {
             service.log("商铺购买失败: ${e.message}")
             false
@@ -187,11 +199,20 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
      */
     private suspend fun runRecruitTask(): Boolean {
         return try {
-            homePage.goHome()
+           val recruitPage = homePage.enterRecruit()
             // TODO: 实现招募逻辑
             // homePage.enterRecruit().doRecruit().backToHome()
-            service.log("招募 - 待实现")
-            false
+            service.log("招募")
+            if (recruitPage == null) {
+                service.log("❌ 进入将军府页面失败")
+                return false
+            }
+
+            if (recruitPage.doRecruit()) {
+                service.log("招募完成")
+            }
+            true
+
         } catch (e: Exception) {
             service.log("招募失败: ${e.message}")
             false
@@ -262,7 +283,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
     }
     
     /**
-     * 赠送友情点
+     * 赠送友情点、切磋
      */
     private suspend fun runFriendGiftTask(): Boolean {
         return try {
@@ -275,7 +296,16 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             }
             val success = friendPage.giftAllInOne()
             service.log(if (success) "✅ 一键赠礼成功" else "❌ 一键赠礼失败")
-            success
+            // 好友切磋
+            val battlePage = friendPage.spar()
+            if (battlePage == null) {
+                service.log("❌ 进入战斗页面失败")
+                return false
+            }
+            val successBattle = battlePage.waitForFightEnd()
+            service.log(if (successBattle) "✅ 战斗操作成功" else "❌ 战斗操作成功")
+            true
+
         } catch (e: Exception) {
             service.log("赠送友情点失败: ${e.message}")
             false
@@ -320,4 +350,46 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             false
         }
     }
+    // 试炼塔（挑战3次，不返回首页）
+    private suspend fun runTowerTask(count: Int = 1): Boolean {
+        return try {
+            // 1. 只进入试炼塔一次（从首页进入）
+            val towerPage = homePage.enterTower()
+            if (towerPage == null) {
+                service.log("❌ 进入试炼塔页面失败")
+                return false
+            }
+
+            var allSuccess = true
+            // 2. 循环挑战 3 次（业务流程由脚本控制）
+            repeat(count) { index ->
+                service.log("⏳ 开始试炼塔第 ${index + 1} 次挑战...")
+
+                // 点击战斗，进入战斗页面
+                val battlePage = towerPage.doFight()
+                if (battlePage == null) {
+                    service.log("❌ 第 ${index + 1} 次进入战斗失败")
+                    allSuccess = false
+                    return@repeat
+                }
+
+                // 等待战斗结束（内部包含自动战斗和结算等待）
+                val fightSuccess = battlePage.waitForFightEnd()
+                if (!fightSuccess) {
+                    service.log("❌ 第 ${index + 1} 次战斗失败")
+                    allSuccess = false
+                    return@repeat
+                }
+                service.log("✅ 第 ${index + 1} 次挑战完成")
+            }
+
+            service.log(if (allSuccess) "✅ 试炼塔3次挑战全部成功" else "⚠️ 试炼塔部分挑战失败")
+            allSuccess
+
+        } catch (e: Exception) {
+            service.log("试炼塔任务执行异常: ${e.message}")
+            false
+        }
+    }
+
 }
