@@ -974,7 +974,7 @@ abstract class BasePage(
         templateFileName: String,
         region: ImageUtils.Region? = null,
         threshold: Float = 0.8f,
-        timeoutMs: Long = 3000,
+        timeoutMs: Long = 5000,
         intervalMs: Long = 50
     ): Boolean {
         val startTime = System.currentTimeMillis()

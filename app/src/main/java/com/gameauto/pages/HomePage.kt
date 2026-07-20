@@ -146,7 +146,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             }
             // 滑动到最左
             swipeBy(x = 200, y = 600, deltaX = 600, deltaY = 20, duration = 300)
-            delay(300)
+            delay(500)
 
             if (inHome()){
                 Log.d(TAG, "✅ 成功回到首页")
@@ -481,7 +481,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         }
         delay(300)
         // 滑动到最右边
-        val res = swipeBy(x = 600, y = 800, deltaX = -400, deltaY = 0, duration = 400)
+        val res = swipeBy(x = 600, y = 800, deltaX = -400, deltaY = 0, duration = 300)
         Log.d(TAG, "首页滑动到最右${res}")
 
         delay(500)
@@ -500,7 +500,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         }
         delay(300)
         // 滑动到最右边
-        val res = swipeBy(x = 600, y = 800, deltaX = -400, deltaY = 0, duration = 400)
+        val res = swipeBy(x = 600, y = 800, deltaX = -400, deltaY = 0, duration = 300)
         Log.d(TAG, "首页滑动到最右${res}")
 
         delay(500)

@@ -469,27 +469,25 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         }
 
 
-        delay(500)
-        // 5. 点击跳过绑定手机号按钮
-        service.sendStatusUpdate("步骤6/7: 跳过绑定手机号点击返回...")
-        if (!clickfanhuiButton()) {
-            Log.e(TAG, "点击跳过绑定手机号返回按钮失败，继续流程")
-//            return true
-        }
+//        delay(500)
+//        // 5. 点击跳过绑定手机号按钮
+//        service.sendStatusUpdate("步骤6/7: 跳过绑定手机号点击返回...")
+//        if (!clickfanhuiButton()) {
+//            Log.e(TAG, "点击跳过绑定手机号返回按钮失败，继续流程")
+////            return true
+//        }
 
 
         
         // 6. 等待并点击进入游戏
-        delay(3000)
+        delay(1000)
         service.sendStatusUpdate("步骤7/7: 点击进入游戏...")
         clickEnterGame()
-        delay(2000)
-        
         Log.d(TAG, "========== 登录流程完成 ==========")
         delay(3000)
 
         val homePage = HomePage(service)
-        val cleanSuccess = homePage.ensureHomePageClean(timeoutMs = 18000L)
+        val cleanSuccess = homePage.closePopup(timeout = 10000L)
 
         if (cleanSuccess) {
             Log.d(TAG, "✅ 登录完成，首页已清理干净")

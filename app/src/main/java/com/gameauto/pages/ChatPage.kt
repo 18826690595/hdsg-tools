@@ -31,7 +31,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
         // 联盟模板
         private const val TEMPLATE_ALLIANCE = "templates/chat_page/alliance.png"
         // 帮助按钮模板
-        private const val TEMPLATE_HELP = "templates/chat_page/help_btt.png"
+        private const val TEMPLATE_HELP = "templates/chat_page/help_btt(1).png"
         // 援助按钮
         private const val TEMPLATE_AID = "templates/chat_page/aid_btt.png"
         // 碎片Shards
@@ -74,12 +74,21 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
             height = 510
         )
 
-        //军团、联盟入口区域0,300,300,280
-        private val LEGION_AND_ALLIANCE_REGION = ImageUtils.Region(
+        //军团入口区域0,300,300,280
+        private val LEGION_REGION = ImageUtils.Region(
             x = 0,
             y = 300,
             width = 300,
-            height = 280
+            height = 160
+        )
+
+
+        //联盟入口区域0,300,300,280
+        private val ALLIANCE_REGION = ImageUtils.Region(
+            x = 0,
+            y = 390,
+            width = 300,
+            height = 250
         )
 
 
@@ -111,10 +120,10 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
         // 帮助按钮 (20,200,680,550)
         private val HELP_REGION = ImageUtils.Region(
-            x = 20,
-            y = 200,
-            width = 680,
-            height = 550
+            x = 450,
+            y = 330,
+            width = 190,
+            height = 90
         )
 
 
@@ -222,10 +231,10 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                     if (clicked_ok) {
                         Log.d(TAG, "✅ 通过图像识别点击发送聊天（耗时 ${System.currentTimeMillis() - startTime}ms）")
                         delay(500)
-                        // ✅ 最佳选择循环三次点击返回首页
-                        repeat(3) {
-                            tapPercent(0.035f, 0.96f)
-                        }
+//                        // ✅ 最佳选择循环三次点击返回首页
+//                        repeat(3) {
+//                            tapPercent(0.035f, 0.96f)
+//                        }
                         return true
                     }else{
                         Log.d(TAG, "❌ 未找到发送聊天按钮")
@@ -257,6 +266,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
             val clicked = clickImage(
                 templateFileName = TEMPLATE_AID,
                 region = START_HELP_REGION,
+                timeoutMs = 3000,
                 threshold = 0.8f
             )
 
@@ -303,85 +313,54 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
     // 帮助他人
     suspend fun helpOthers(): Boolean {
-        val startTime = System.currentTimeMillis()
-        val timeout = 5000L
-        var attempt = 0
 
-        while (System.currentTimeMillis() - startTime < timeout) {
-            attempt++
-            Log.d(TAG, "⏳ 第 $attempt 次检测援助按钮...")
-            val clicked = clickImage(
-                templateFileName = TEMPLATE_ENTRANCE_HELP,
-                region = START_HELP_REGION,
-                threshold = 0.8f
-            )
+        Log.d(TAG, "⏳ 检测援助按钮...")
+        val clicked = clickImage(
+            templateFileName = TEMPLATE_ENTRANCE_HELP,
+            region = START_HELP_REGION,
+            timeoutMs = 3000,
+            threshold = 0.8f
+        )
 
-            if (clicked) {
-                Log.d(TAG, "✅ 点击援助按钮成功")
-                delay(300)
+        if (clicked) {
+            Log.d(TAG, "✅ 点击援助按钮成功")
+            delay(300)
 
-                // ✅ 点击帮助按钮（最多 5 次，快速失败）
-                var successCount = 0
-                val totalClicks = 5
-                var consecutiveFailures = 0
-                val maxConsecutiveFailures = 2  // 连续失败 2 次就退出
-                val overallStartTime = System.currentTimeMillis()
-                val overallTimeout = 15000L  // 整体超时 5 秒
+            var successCount = 0
+            while (successCount < 5) {
+                val shardClicked = clickImage(
+                    templateFileName = TEMPLATE_HELP,
+                    region = HELP_REGION,
+                    timeoutMs = 3000,
+                    threshold = 0.90f
+                )
 
-                for (index in 1..totalClicks) {
-                    // ✅ 检查整体超时
-                    if (System.currentTimeMillis() - overallStartTime > overallTimeout) {
-                        Log.w(TAG, "⚠️ 点击帮助按钮整体超时 (${overallTimeout}ms)，已成功 $successCount 次")
-                        break
-                    }
-
-                    Log.d(TAG, "⏳ 第 $index/$totalClicks 次点击帮助按钮...")
-
-                    // ✅ 单次点击：快速尝试 3 次，每次 300ms
-                    var clickSuccess = false
-                    val maxRetries = 3
-                    for (retry in 1..maxRetries) {
-                        val shardClicked = clickImage(
-                            templateFileName = TEMPLATE_HELP,
-                            region = HELP_REGION,
-                            threshold = 0.8f
-                        )
-
-                        if (shardClicked) {
-                            clickSuccess = true
-                            successCount++
-                            consecutiveFailures = 0  // ✅ 重置连续失败计数
-                            Log.d(TAG, "✅ 第 $index 次点击帮助按钮成功")
-                            delay(300)
-                            break
-                        } else {
-                            delay(150)  // 快速重试间隔
-                        }
-                    }
-
-                    if (!clickSuccess) {
-                        consecutiveFailures++
-                        Log.w(TAG, "⚠️ 第 $index 次点击帮助按钮失败 (连续失败 $consecutiveFailures 次)")
-
-                        // ✅ 连续失败达到阈值，提前退出
-                        if (consecutiveFailures >= maxConsecutiveFailures) {
-                            Log.w(TAG, "⚠️ 连续 $maxConsecutiveFailures 次失败，退出帮助点击")
-                            break
-                        }
-                    }
+                if (shardClicked) {
+                    successCount++
+                    Log.d(TAG, "✅ 第 ${successCount} 次点击帮助按钮成功")
+                    delay(50)
+                }else {
+                    Log.d(TAG, "未找到帮助按钮")
+                    break
                 }
-
-                Log.d(TAG, "点击帮助按钮完成，成功 $successCount/$totalClicks 次")
-                return successCount > 0
-
-            } else {
-                Log.d(TAG, "❌ 未找到援助按钮")
-                return false
             }
+            delay(300)
+            tapPercent(0.7f, 0.1f)
+            delay(300)
+
+
+            Log.d(TAG, "点击帮助按钮完成，成功 $successCount 次")
+            return true
+
+        } else {
+            Log.d(TAG, "❌ 未找到援助按钮")
+            return false
         }
-        Log.d(TAG, "❌ 5秒内未找到援助按钮，共尝试 $attempt 次")
-        return false
     }
+
+
+
+
 
     // 军团援助
     suspend fun legionHelp(): Boolean {
@@ -394,7 +373,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
             Log.d(TAG, "⏳ 第 $attempt 次检测军团按钮...")
             val clicked = clickImage(
                 templateFileName = TEMPLATE_LEGION,
-                region = LEGION_AND_ALLIANCE_REGION,
+                region = LEGION_REGION,
                 threshold = 0.8f
             )
 
@@ -402,7 +381,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                 Log.d(TAG, "✅ 通过图像识别点击军团按钮成功")
                 delay(300)
 
-                // ✅ 执行军团援助
+                // ✅ 执行军团求助
                 val aidSuccess = aidHelp()
                 if (aidSuccess) {
                     Log.d(TAG, "✅ 军团援助操作完成")
@@ -446,7 +425,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
             Log.d(TAG, "⏳ 第 $attempt 次检测联盟输入框...")
             val clicked = clickImage(
                 templateFileName = TEMPLATE_ALLIANCE,
-                region = LEGION_AND_ALLIANCE_REGION,
+                region = ALLIANCE_REGION,
                 threshold = 0.8f
             )
 

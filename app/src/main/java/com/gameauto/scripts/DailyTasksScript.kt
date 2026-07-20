@@ -261,7 +261,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
     }
     
     /**
-     * 发送世界聊天消息
+     * 发送世界聊天消息、军团、联盟帮助
      */
     private suspend fun runChatTask(): Boolean {
         return try {
@@ -274,14 +274,63 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             }
             val success = chatPage.sendEmoji()
             service.log(if (success) "✅ 聊天消息发送成功" else "❌ 聊天消息发送失败")
-            success
+            val successLegionHelp = chatPage.legionHelp()
+            service.log(if (successLegionHelp) "✅ 军团援助成功" else "❌ 军团援助失败")
+            val successAllianceHelp = chatPage.allianceHelp()
+            service.log(if (successAllianceHelp) "✅ 联盟援助成功" else "❌ 联盟援助失败")
+            true
 
         } catch (e: Exception) {
-            service.log("执行发送聊天消息失败: ${e.message}")
+            service.log("聊天任务执行失败: ${e.message}")
             false
         }
     }
-    
+
+
+
+    /**
+     * 军团帮助
+     */
+    private suspend fun runLegionHelpTask(): Boolean {
+        return try {
+            // TODO: 实现军团帮助逻辑
+            val chatPage = homePage.enterChat()
+            if (chatPage == null) {
+                service.log("❌ 进入聊天页面失败")
+                return false
+            }
+            val successLegionHelp = chatPage.legionHelp()
+            service.log(if (successLegionHelp) "✅ 军团援助成功" else "❌ 军团援助失败")
+            successLegionHelp
+
+        } catch (e: Exception) {
+            service.log("军团帮助失败: ${e.message}")
+            false
+        }
+    }
+
+
+    /**
+     * 联盟帮助
+     */
+    private suspend fun runAllianceHelpTask(): Boolean {
+        return try {
+            // TODO: 实现军团帮助逻辑
+            val chatPage = homePage.enterChat()
+            if (chatPage == null) {
+                service.log("❌ 进入聊天页面失败")
+                return false
+            }
+            val successAllianceHelp = chatPage.allianceHelp()
+            service.log(if (successAllianceHelp) "✅ 联盟援助成功" else "❌ 联盟援助失败")
+            successAllianceHelp
+
+        } catch (e: Exception) {
+            service.log("联盟帮助失败: ${e.message}")
+            false
+        }
+    }
+
     /**
      * 赠送友情点、切磋
      */
@@ -311,45 +360,9 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             false
         }
     }
-    
-    /**
-     * 军团帮助
-     */
-    private suspend fun runLegionHelpTask(): Boolean {
-        return try {
-            // TODO: 实现军团帮助逻辑
-            val chatPage = homePage.enterChat()
-            if (chatPage == null) {
-                service.log("❌ 进入聊天页面失败")
-                return false
-            }
-            val successLegionHelp = chatPage.legionHelp()
-            service.log(if (successLegionHelp) "✅ 军团援助成功" else "❌ 军团援助失败")
-            successLegionHelp
 
-        } catch (e: Exception) {
-            service.log("军团帮助失败: ${e.message}")
-            false
-        }
-    }
 
-    private suspend fun runAllianceHelpTask(): Boolean {
-        return try {
-            // TODO: 实现军团帮助逻辑
-            val chatPage = homePage.enterChat()
-            if (chatPage == null) {
-                service.log("❌ 进入聊天页面失败")
-                return false
-            }
-            val successAllianceHelp = chatPage.allianceHelp()
-            service.log(if (successAllianceHelp) "✅ 联盟援助成功" else "❌ 联盟援助失败")
-            successAllianceHelp
 
-        } catch (e: Exception) {
-            service.log("联盟帮助失败: ${e.message}")
-            false
-        }
-    }
     // 试炼塔（挑战3次，不返回首页）
     private suspend fun runTowerTask(count: Int = 1): Boolean {
         return try {

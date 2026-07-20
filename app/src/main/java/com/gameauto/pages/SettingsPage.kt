@@ -83,18 +83,7 @@ class SettingsPage(service: GameAccessibilityService) : BasePage(service) {
             region = INDICATOR_REGION,
             threshold = 0.8f
         )
-
-        if (!clicked) {
-            // 尝试文字定位
-            val logoutBtn = findNodeByText("退出登录")
-            if (logoutBtn != null) {
-                clickNodeSafe(logoutBtn)
-            } else {
-                Log.w(TAG, "未找到退出登录按钮")
-                return false
-            }
-        }
-        delay(500)
+        delay(1000)
 
         // 点击切换账号按钮
         val confirm = clickImage(

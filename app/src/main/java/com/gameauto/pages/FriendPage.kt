@@ -168,7 +168,7 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (clickSpar) {
             Log.d(FriendPage.TAG, "✅ 通过图像识别点击切磋")
-            delay(300)
+            delay(500)
             return BattlePage(service)
         }
 

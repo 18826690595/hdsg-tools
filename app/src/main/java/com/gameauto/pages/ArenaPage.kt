@@ -102,7 +102,7 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
             )
             if (clickedConfirm) {
                 Log.d(TAG, "✅ 点击确定")
-                delay(300)
+                delay(600)
                 return true
             }
         }
