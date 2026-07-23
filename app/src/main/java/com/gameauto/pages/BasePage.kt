@@ -8,6 +8,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.gameauto.Constants
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
+import com.gameauto.utils.ImageUtilsOpencv
 
 /**
  * 页面基类（Page Object 模式）
@@ -21,7 +22,9 @@ abstract class BasePage(
 ) {
     companion object {
         const val TAG = "BasePage"
-        const val DEFAULT_DELAY = 500L  // 默认等待时间（毫秒）
+        const val DEFAULT_DELAY = 500L
+        // ✅ 全局开关：由 MainActivity 初始化时设置
+        var openCvEnabled = false
     }
 
     /**
@@ -910,7 +913,7 @@ abstract class BasePage(
      * @param threshold 匹配阈值（0.0 ~ 1.0），默认 0.8
      * @return 匹配点的中心坐标 (x, y)，未找到返回 null
      */
-    protected suspend fun findImage(
+    protected suspend fun findImageOld(
         templateFileName: String,
         region: ImageUtils.Region? = null,
         threshold: Float = 0.8f
@@ -970,7 +973,7 @@ abstract class BasePage(
      * @param intervalMs 每次轮询间隔（毫秒），默认 50ms
      * @return true = 找到并点击成功
      */
-    protected suspend fun clickImage(
+    protected suspend fun clickImageOld(
         templateFileName: String,
         region: ImageUtils.Region? = null,
         threshold: Float = 0.8f,
@@ -1146,7 +1149,7 @@ abstract class BasePage(
         Log.d(TAG, "inputByImageTemplate: 查找输入框模板 $inputTemplate")
 
         // 1. 通过图像识别找到输入框位置
-        val point = findImage(
+        val point = findImageOld(
             templateFileName = inputTemplate,
             region = region,
             threshold = threshold
@@ -1199,10 +1202,10 @@ abstract class BasePage(
      * 使用示例：
      * ```kotlin
      * // 全屏特征匹配点击
-     * clickByImageGrayscale("templates/btn_confirm.png")
+     * ImageUtilsOpencv("templates/btn_confirm.png")
      *
      * // 指定区域特征匹配点击
-     * clickByImageGrayscale("templates/btn_confirm.png", ImageUtils.Region(200, 800, 350, 300))
+     * ImageUtilsOpencv("templates/btn_confirm.png", ImageUtils.Region(200, 800, 350, 300))
      * ```
      *
      * @param templateFileName 模板文件名
@@ -1210,14 +1213,14 @@ abstract class BasePage(
      * @param threshold 匹配阈值（0.0 ~ 1.0），建议 0.4-0.6
      * @return true = 找到并点击成功
      */
-    protected suspend fun clickByImageGrayscale(
+    protected suspend fun ImageUtilsOld(
         templateFileName: String,
         region: ImageUtils.Region? = null,
         threshold: Float = 0.5f  // ORB 特征匹配建议使用较低阈值
     ): Boolean {
         // 第1步：截图
         val screenshot = service.captureScreen() ?: run {
-            Log.w(TAG, "clickByImageGrayscale: ❌ 截图失败")
+            Log.w(TAG, "ImageUtils: ❌ 截图失败")
             return false
         }
 
@@ -1230,7 +1233,7 @@ abstract class BasePage(
         try {
             // 第3步：执行 ORB 特征匹配（对背景变化更鲁棒）
             val searchMode = if (region != null) "区域搜索(${region.x},${region.y},${region.width}x${region.height})" else "全图搜索"
-            Log.d(TAG, "clickByImageGrayscale: [ORB特征匹配] $searchMode → $templateFileName, 阈值=$threshold")
+            Log.d(TAG, "ImageUtils: [ORB特征匹配] $searchMode → $templateFileName, 阈值=$threshold")
 
             // 使用 ORB 特征匹配
             val (point, score) = ImageUtils.findTemplateOrbInRegionWithScore(
@@ -1239,7 +1242,7 @@ abstract class BasePage(
 
             // 如果 ORB 匹配失败，自动降级到灰度匹配
             if (point == null) {
-                Log.d(TAG, "clickByImageGrayscale: ORB匹配失败，降级到灰度匹配")
+                Log.d(TAG, ": ORB匹配失败，降级到灰度匹配")
                 val (grayResult, grayScore) = ImageUtils.findTemplateGrayscaleInRegionWithScore(
                     screenshot, template, region, threshold
                 )
@@ -1271,6 +1274,108 @@ abstract class BasePage(
             screenshot.recycle()
             template.recycle()
         }
+    }
+
+
+
+
+    // ==================== OpenCV 图像识别方法（更精确） ====================
+    // 轮询识别
+    suspend fun waitForImageOpencv(
+        templateFileName: String,
+        region: ImageUtilsOpencv.Region? = null,
+        threshold: Float = 0.8f,
+        timeoutMs: Long = 5000,
+        intervalMs: Long = 200
+    ): Boolean {
+        val startTime = System.currentTimeMillis()
+        while (System.currentTimeMillis() - startTime < timeoutMs) {
+            if (hasImageOpencv(templateFileName, region, threshold)) {
+                return true
+            }
+            delay(intervalMs)
+        }
+        return false
+    }
+
+    // ==================== 检查 OpenCV 可用性 ====================
+    /**
+     * 检查 OpenCV 是否可用（仅返回开关状态，不触发 Native 调用）
+     */
+    // ---------- 检查 OpenCV 可用性（仅返回开关） ----------
+    private fun isOpenCvAvailable(): Boolean = openCvEnabled
+
+    // ---------- OpenCV 方法（带开关保护） ----------
+    protected suspend fun hasImageOpencv(
+        templateFileName: String,
+        region: ImageUtilsOpencv.Region? = null,
+        threshold: Float = 0.8f
+    ): Boolean {
+        if (!isOpenCvAvailable()) {
+            Log.w(TAG, "OpenCV 不可用，hasImageOpencv 返回 false")
+            return false
+        }
+        val screenshot = captureScreen() ?: return false
+        val template = loadTemplate(templateFileName) ?: run { screenshot.recycle(); return false }
+
+        val match = ImageUtilsOpencv.findTemplate(screenshot, template, region, threshold)
+        screenshot.recycle()
+        template.recycle()
+
+        if (match != null) {
+            Log.d(TAG, "hasImageOpencv: ✅ 找到图片 $templateFileName, 置信度=${"%.2f".format(match.score)}")
+            return true
+        } else {
+            Log.d(TAG, "hasImageOpencv: ❌ 未找到图片 $templateFileName")
+            return false
+        }
+    }
+
+    protected suspend fun clickImageOpencv(
+        templateFileName: String,
+        region: ImageUtilsOpencv.Region? = null,
+        threshold: Float = 0.8f,
+        timeoutMs: Long = 5000,
+        intervalMs: Long = 150
+    ): Boolean {
+        if (!isOpenCvAvailable()) {
+            Log.w(TAG, "OpenCV 不可用，clickImageOpencv 返回 false")
+            return false
+        }
+
+        val startTime = System.currentTimeMillis()
+        var attempt = 0
+        var lastScore = 0f
+
+        while (System.currentTimeMillis() - startTime < timeoutMs) {
+            attempt++
+            val screenshot = captureScreen() ?: continue
+            val template = loadTemplate(templateFileName) ?: continue
+
+            try {
+                val match = ImageUtilsOpencv.findTemplate(screenshot, template, region, threshold)
+                lastScore = match?.score ?: 0f
+
+                if (match != null) {
+                    val clicked = tap(match.x, match.y)
+                    if (clicked) {
+                        Log.d(TAG, "clickImageOpencv: ✅ 点击成功 ($templateFileName) → (${match.x}, ${match.y}), 置信度=${"%.2f".format(match.score)}")
+                    } else {
+                        Log.w(TAG, "clickImageOpencv: ⚠️ 找到但点击失败 ($templateFileName)")
+                    }
+                    return clicked
+                } else {
+                    Log.d(TAG, "clickImageOpencv: ❌ 第 $attempt 次匹配失败，当前最高置信度=${"%.2f".format(lastScore)}")
+                }
+            } finally {
+                screenshot.recycle()
+                template.recycle()
+            }
+            delay(intervalMs)
+        }
+
+        Log.w(TAG, "clickImageOpencv: ❌ 超时 ${timeoutMs}ms，共轮询 $attempt 次，仍未找到 $templateFileName")
+        return false
     }
 
 

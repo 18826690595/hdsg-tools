@@ -3,7 +3,7 @@ package com.gameauto.pages
 
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
-import com.gameauto.utils.ImageUtils
+import com.gameauto.utils.ImageUtilsOpencv
 
 /**
  * 试炼塔页面
@@ -25,14 +25,14 @@ class StorePage(service: GameAccessibilityService) : BasePage(service) {
 
         // ==================== 区域常量 ====================
 
-        private val ALL_REGION = ImageUtils.Region(
+        private val ALL_REGION = ImageUtilsOpencv.Region(
             x = 0,
             y = 0,
             width = 720,
             height = 1280
         )
 
-        private val BUY_REGION = ImageUtils.Region(
+        private val BUY_REGION = ImageUtilsOpencv.Region(
             x = 0,
             y = 0,
             width = 720,
@@ -75,8 +75,8 @@ class StorePage(service: GameAccessibilityService) : BasePage(service) {
         tapPercent(0.2f, 0.5f)
         delay(500)
 
-        // 点击宝箱按钮
-        val clicked = clickImage(
+        // 点击购买按钮
+        val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_BUY,
             region = BUY_REGION,
             threshold = 0.8f

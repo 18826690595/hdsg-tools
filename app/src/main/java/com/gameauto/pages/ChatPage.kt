@@ -5,6 +5,7 @@ import android.util.Log
 import com.gameauto.pages.HomePage.Companion.HOME_PAGE_CHAT
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
+import com.gameauto.utils.ImageUtilsOpencv
 
 /**
  * 好友页面 PO
@@ -51,7 +52,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         // 聊天输入框模板区域参数
-        private val CHAT_INPUT_REGION = ImageUtils.Region(
+        private val CHAT_INPUT_REGION = ImageUtilsOpencv.Region(
             x = 10,
             y = 1100,
             width = 450,
@@ -59,7 +60,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
         )
 
         // 发送消息按钮模板区域参数
-        private val CHAT_OK_REGION = ImageUtils.Region(
+        private val CHAT_OK_REGION = ImageUtilsOpencv.Region(
             x = 400,
             y = 1080,
             width = 300,
@@ -67,7 +68,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
         )
 
         // 表情包模板区域参数
-        private val EMOJI_REGION = ImageUtils.Region(
+        private val EMOJI_REGION = ImageUtilsOpencv.Region(
             x = 200,
             y = 680,
             width = 500,
@@ -75,7 +76,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
         )
 
         //军团入口区域0,300,300,280
-        private val LEGION_REGION = ImageUtils.Region(
+        private val LEGION_REGION = ImageUtilsOpencv.Region(
             x = 0,
             y = 300,
             width = 300,
@@ -84,7 +85,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         //联盟入口区域0,300,300,280
-        private val ALLIANCE_REGION = ImageUtils.Region(
+        private val ALLIANCE_REGION = ImageUtilsOpencv.Region(
             x = 0,
             y = 390,
             width = 300,
@@ -93,7 +94,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         // 求助选择 20,300,680,680
-        private val SELECTOR_REGION = ImageUtils.Region(
+        private val SELECTOR_REGION = ImageUtilsOpencv.Region(
             x = 20,
             y = 300,
             width = 680,
@@ -101,7 +102,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
         )
 
         // 求助选择 30,380,660,180shards
-        private val SELECTOR_SHARDS_REGION = ImageUtils.Region(
+        private val SELECTOR_SHARDS_REGION = ImageUtilsOpencv.Region(
             x = 30,
             y = 380,
             width = 660,
@@ -110,7 +111,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         // 发起援助和帮助他人 (20,950,680,150)入口
-        private val START_HELP_REGION = ImageUtils.Region(
+        private val START_HELP_REGION = ImageUtilsOpencv.Region(
             x = 20,
             y = 950,
             width = 680,
@@ -119,7 +120,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         // 帮助按钮 (20,200,680,550)
-        private val HELP_REGION = ImageUtils.Region(
+        private val HELP_REGION = ImageUtilsOpencv.Region(
             x = 450,
             y = 330,
             width = 190,
@@ -156,7 +157,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
             attempt++
             Log.d(TAG, "⏳ 第 $attempt 次检测聊天输入框...")
 
-            val clicked_input = clickImage(
+            val clicked_input = clickImageOpencv(
                 templateFileName = TEMPLATE_PAGE_CHAT_INPUT,
                 region = CHAT_INPUT_REGION,
                 threshold = 0.8f
@@ -165,7 +166,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
             if (clicked_input) {
                 Log.d(TAG, "✅ 通过图像识别点击聊天输入框（耗时 ${System.currentTimeMillis() - startTime}ms）")
                 inputByAdb("虚道")
-                val clicked_ok = clickImage(
+                val clicked_ok = clickImageOpencv(
                     templateFileName = TEMPLATE_PAGE_CHAT_OK,
                     region = CHAT_OK_REGION,
                     threshold = 0.8f
@@ -203,7 +204,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
             attempt++
             Log.d(TAG, "⏳ 第 $attempt 次检测聊天输入框...")
 
-            val clicked_emoji = clickImage(
+            val clicked_emoji = clickImageOpencv(
                 templateFileName = TEMPLATE_PAGE_EMOJI,
                 region = EMOJI_REGION,
                 threshold = 0.8f
@@ -212,7 +213,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
             if (clicked_emoji) {
                 Log.d(TAG, "✅ 通过图像识别点击表情按钮（耗时 ${System.currentTimeMillis() - startTime}ms）")
                 delay(500)
-                val clicked_emoji28 = clickImage(
+                val clicked_emoji28 = clickImageOpencv(
                     templateFileName = TEMPLATE_PAGE_EMOJI28,
                     region = EMOJI_REGION,
                     threshold = 0.8f
@@ -222,7 +223,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                     delay(500)
                     tapPercent(0.035f,0.76f)
                     delay(500)
-                    val clicked_ok = clickImage(
+                    val clicked_ok = clickImageOpencv(
                         templateFileName = TEMPLATE_PAGE_CHAT_OK,
                         region = CHAT_OK_REGION,
                         threshold = 0.8f
@@ -263,7 +264,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
         while (System.currentTimeMillis() - startTime < timeout) {
             attempt++
             Log.d(TAG, "⏳ 第 $attempt 次检测求助按钮...")
-            val clicked = clickImage(
+            val clicked = clickImageOpencv(
                 templateFileName = TEMPLATE_AID,
                 region = START_HELP_REGION,
                 timeoutMs = 3000,
@@ -278,19 +279,19 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                 delay(300)
 
                 // 选择魏国碎片
-                clickImage(
+                clickImageOpencv(
                     templateFileName = TEMPLATE_SHARDS,
                     region = SELECTOR_REGION,
                     threshold = 0.4f
                 )
                 // 选择元宝
-                clickImage(
+                clickImageOpencv(
                     templateFileName = TEMPLATE_INGOTS,
                     region = SELECTOR_REGION,
                     threshold = 0.8f
                 )
                 // 点击确定
-                val clAid = clickImage(
+                val clAid = clickImageOpencv(
                     templateFileName = TEMPLATE_YES_AID,
                     region = SELECTOR_REGION,
                     threshold = 0.8f
@@ -315,7 +316,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
     suspend fun helpOthers(): Boolean {
 
         Log.d(TAG, "⏳ 检测援助按钮...")
-        val clicked = clickImage(
+        val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_ENTRANCE_HELP,
             region = START_HELP_REGION,
             timeoutMs = 3000,
@@ -328,7 +329,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
             var successCount = 0
             while (successCount < 5) {
-                val shardClicked = clickImage(
+                val shardClicked = clickImageOpencv(
                     templateFileName = TEMPLATE_HELP,
                     region = HELP_REGION,
                     timeoutMs = 3000,
@@ -371,7 +372,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
         while (System.currentTimeMillis() - startTime < timeout) {
             attempt++
             Log.d(TAG, "⏳ 第 $attempt 次检测军团按钮...")
-            val clicked = clickImage(
+            val clicked = clickImageOpencv(
                 templateFileName = TEMPLATE_LEGION,
                 region = LEGION_REGION,
                 threshold = 0.8f
@@ -423,7 +424,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
         while (System.currentTimeMillis() - startTime < timeout) {
             attempt++
             Log.d(TAG, "⏳ 第 $attempt 次检测联盟输入框...")
-            val clicked = clickImage(
+            val clicked = clickImageOpencv(
                 templateFileName = TEMPLATE_ALLIANCE,
                 region = ALLIANCE_REGION,
                 threshold = 0.8f

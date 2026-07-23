@@ -4,6 +4,7 @@ package com.gameauto.pages
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
+import com.gameauto.utils.ImageUtilsOpencv
 import kotlinx.coroutines.delay
 
 /**
@@ -29,14 +30,14 @@ class SettingsPage(service: GameAccessibilityService) : BasePage(service) {
 
         // ==================== 区域常量 ====================
 
-        private val INDICATOR_REGION = ImageUtils.Region(
+        private val INDICATOR_REGION = ImageUtilsOpencv.Region(
             x = 600,
             y = 900,
             width = 120,
             height = 300
         )
 
-        private val LOGOUT_REGION = ImageUtils.Region(
+        private val LOGOUT_REGION = ImageUtilsOpencv.Region(
             x = 200,
             y = 700,
             width = 300,
@@ -78,7 +79,7 @@ class SettingsPage(service: GameAccessibilityService) : BasePage(service) {
         delay(500)
 
         // 点击设置按钮
-        val clicked = clickImage(
+        val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_PAGE_INDICATOR,
             region = INDICATOR_REGION,
             threshold = 0.8f
@@ -86,7 +87,7 @@ class SettingsPage(service: GameAccessibilityService) : BasePage(service) {
         delay(1000)
 
         // 点击切换账号按钮
-        val confirm = clickImage(
+        val confirm = clickImageOpencv(
             templateFileName = TEMPLATE_LOGOUT_BTN,
             region = LOGOUT_REGION,
             threshold = 0.8f

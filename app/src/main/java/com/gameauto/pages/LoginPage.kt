@@ -5,6 +5,7 @@ import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
+import com.gameauto.utils.ImageUtilsOpencv
 
 /**
  * 登录页面对象
@@ -35,7 +36,7 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         // 点击进入游戏区域
-        private val RUN_GAME_REGION = ImageUtils.Region(
+        private val RUN_GAME_REGION = ImageUtilsOpencv.Region(
             x = 200,
             y = 880,
             width = 350,
@@ -44,7 +45,7 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         // 跳过绑定手机号区域
-        private val BACK_REGION = ImageUtils.Region(
+        private val BACK_REGION = ImageUtilsOpencv.Region(
             x = 50,
             y = 230,
             width = 150,
@@ -60,7 +61,7 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
      */
     override suspend fun isCurrentPage(): Boolean {
         Log.d(TAG, "isCurrentPage: 开始检测登录页面...")
-        val result = hasImage(LOGIN_PAGE_TEMPLATE, 0.8f)
+        val result = hasImageOpencv(LOGIN_PAGE_TEMPLATE, threshold = 0.8f)
         Log.d(TAG, "isCurrentPage: 检测结果=$result")
         return result
     }
@@ -299,25 +300,19 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
 
 
     suspend fun clickfanhuiButton(): Boolean {
-        Log.d(TAG, "点击返回按钮")
 
-        val btn = findFanhuiButton()
-        if (btn != null) {
-            Log.d(TAG, "找到返回按钮")
-            return clickNodeSafe(btn)
-        }else{
-            Log.d(TAG, "识别找返回按钮")
-            val backClick = clickImage(
-                templateFileName = BACK_TEMPLATE,
-                region = BACK_REGION,
-                timeoutMs = 1000,
-                threshold = 0.8f
-            )
-            if (backClick){
-                Log.d(TAG, "通过图像识别点击返回按钮")
-                return true
-            }
+        Log.d(TAG, "识别找返回按钮")
+        val backClick = clickImageOpencv(
+            templateFileName = BACK_TEMPLATE,
+            region = BACK_REGION,
+            timeoutMs = 1000,
+            threshold = 0.8f
+        )
+        if (backClick){
+            Log.d(TAG, "通过图像识别点击返回按钮")
+            return true
         }
+
         return false
     }
 
@@ -395,7 +390,7 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         // 通过 BasePage.clickImage() 完成「区域截图 + 模板匹配 + 点击」
         // 搜索区域 (200, 880, 350x300) 是进入游戏按钮在屏幕上的大致位置
         // 区域搜索进入游戏按钮（200,880 起点，350x300 范围）
-        return clickImage(
+        return clickImageOpencv(
             templateFileName = RUN_GAME_TEMPLATE,
             region = RUN_GAME_REGION,
             threshold = 0.8f
@@ -469,19 +464,20 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         }
 
 
-//        delay(500)
-//        // 5. 点击跳过绑定手机号按钮
-//        service.sendStatusUpdate("步骤6/7: 跳过绑定手机号点击返回...")
-//        if (!clickfanhuiButton()) {
-//            Log.e(TAG, "点击跳过绑定手机号返回按钮失败，继续流程")
-////            return true
-//        }
+        delay(500)
+        // 5. 点击跳过绑定手机号按钮
+        service.sendStatusUpdate("步骤6/7: 跳过绑定手机号点击返回...")
+        if (!clickfanhuiButton()) {
+            Log.e(TAG, "点击跳过绑定手机号返回按钮失败，继续流程")
+//            return true
+        }
 
 
         
         // 6. 等待并点击进入游戏
         delay(1000)
         service.sendStatusUpdate("步骤7/7: 点击进入游戏...")
+        Log.d(TAG, "========== 点击进入游戏 ==========")
         clickEnterGame()
         Log.d(TAG, "========== 登录流程完成 ==========")
         delay(3000)

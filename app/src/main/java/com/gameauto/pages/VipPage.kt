@@ -105,7 +105,7 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
 
         // 点击宝箱按钮
         tapPercent(0.92f, 0.23f)
-        delay(300)
+        delay(1000)
 
         // 点击领取按钮
         tapPercent(0.5f, 0.55f)

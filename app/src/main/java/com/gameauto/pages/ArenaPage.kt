@@ -4,6 +4,7 @@ package com.gameauto.pages
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
+import com.gameauto.utils.ImageUtilsOpencv
 
 /**
  * 试炼塔页面
@@ -26,7 +27,7 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
 
         // ==================== 区域常量 ====================
 
-        private val ALL_REGION = ImageUtils.Region(
+        private val ALL_REGION = ImageUtilsOpencv.Region(
             x = 0,
             y = 0,
             width = 720,
@@ -35,7 +36,7 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         // home挑战按钮区域
-        private val ARENA_PK_REGION = ImageUtils.Region(
+        private val ARENA_PK_REGION = ImageUtilsOpencv.Region(
             x = 115,
             y = 1015,
             width = 580,
@@ -43,14 +44,14 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
         )
 
         // 挑战完成区域
-        private val END_REGION = ImageUtils.Region(
+        private val END_REGION = ImageUtilsOpencv.Region(
             x = 30,
             y = 1080,
             width = 680,
             height = 200
         )
         // 挑战页挑战区域
-        private val PK_REGION = ImageUtils.Region(
+        private val PK_REGION = ImageUtilsOpencv.Region(
             x = 420,
             y = 460,
             width = 248,
@@ -84,7 +85,7 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
 
     suspend fun pkChallenge(): Boolean {
         // 点击对手挑战按钮
-        val clickedNoFree = clickImage(
+        val clickedNoFree = clickImageOpencv(
             templateFileName = TEMPLATE_PK,
             region = PK_REGION,
             threshold = 0.8f
@@ -94,7 +95,7 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
             delay(300)
 
             // 点击对手挑战按钮
-            val clickedConfirm = clickImage(
+            val clickedConfirm = clickImageOpencv(
                 templateFileName = TEMPLATE_CONFIRM,
                 region = END_REGION,
                 timeoutMs = 12000,
@@ -102,7 +103,7 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
             )
             if (clickedConfirm) {
                 Log.d(TAG, "✅ 点击确定")
-                delay(600)
+                delay(1000)
                 return true
             }
         }
@@ -124,7 +125,7 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
         delay(500)
 
         // 点击竞技场挑战按钮
-        val clickedSkip = clickImage(
+        val clickedSkip = clickImageOpencv(
             templateFileName = TEMPLATE_ARENA_PK,
             region = ARENA_PK_REGION,
             threshold = 0.8f

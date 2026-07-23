@@ -4,6 +4,7 @@ package com.gameauto.pages
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
+import com.gameauto.utils.ImageUtilsOpencv
 
 /**
  * 试炼塔页面
@@ -27,7 +28,7 @@ class RecruitPage(service: GameAccessibilityService) : BasePage(service) {
 
         // ==================== 区域常量 ====================
 
-        private val ALL_REGION = ImageUtils.Region(
+        private val ALL_REGION = ImageUtilsOpencv.Region(
             x = 0,
             y = 0,
             width = 720,
@@ -36,7 +37,7 @@ class RecruitPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         // 招募按钮区域
-        private val SKIP_REGION = ImageUtils.Region(
+        private val SKIP_REGION = ImageUtilsOpencv.Region(
             x = 70,
             y = 800,
             width = 550,
@@ -44,7 +45,7 @@ class RecruitPage(service: GameAccessibilityService) : BasePage(service) {
         )
 
         // 招募完成区域
-        private val CONFIRM_REGION = ImageUtils.Region(
+        private val CONFIRM_REGION = ImageUtilsOpencv.Region(
             x = 30,
             y = 1080,
             width = 680,
@@ -85,7 +86,7 @@ class RecruitPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         // 点击勾选跳过动画按钮
-        val clickedSkip = clickImage(
+        val clickedSkip = clickImageOpencv(
             templateFileName = TEMPLATE_SKIPANIMATION,
             region = SKIP_REGION,
             threshold = 0.95f
@@ -96,7 +97,7 @@ class RecruitPage(service: GameAccessibilityService) : BasePage(service) {
         }
 
         // 点击免费招募
-        val clickedNoFree = clickImage(
+        val clickedNoFree = clickImageOpencv(
             templateFileName = TEMPLATE_NO_FREE,
             region = SKIP_REGION,
             threshold = 0.9f
@@ -106,7 +107,7 @@ class RecruitPage(service: GameAccessibilityService) : BasePage(service) {
             delay(300)
 
             // 招募成功后点击确定，加长巡检时间，防止卡死招募成功页面
-            val clickedConfirm = clickImage(
+            val clickedConfirm = clickImageOpencv(
                 templateFileName = TEMPLATE_CONFIRM,
                 region = CONFIRM_REGION,
                 timeoutMs = 12000,

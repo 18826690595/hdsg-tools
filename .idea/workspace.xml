@@ -27,7 +27,13 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="505d32c8-9962-4070-8e18-c212d10ebe80" name="Changes" comment="已完善：&#10;试炼塔&#10;商铺&#10;将军府&#10;好友赠送、切磋&#10;发起军团援助、聊天&#10;竞技场">
-      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/tower_page/Chest.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/home_page/demon.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/tower_page/Claim.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/DemonPage.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/utils/ImageUtilsOpencv.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gradle/8.13/checksums/checksums.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/checksums/checksums.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gradle/8.13/checksums/md5-checksums.bin" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/checksums/md5-checksums.bin" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gradle/8.13/checksums/sha1-checksums.bin" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/checksums/sha1-checksums.bin" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/8.13/executionHistory/executionHistory.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/executionHistory/executionHistory.lock" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/8.13/fileHashes/fileHashes.bin" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/fileHashes/fileHashes.bin" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/8.13/fileHashes/fileHashes.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/fileHashes/fileHashes.lock" afterDir="false" />
@@ -35,14 +41,23 @@
       <change beforePath="$PROJECT_DIR$/.gradle/buildOutputCleanup/buildOutputCleanup.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/buildOutputCleanup/buildOutputCleanup.lock" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/app/build.gradle.kts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/MainActivity.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/MainActivity.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/ActivityPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/ActivityPage.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/ArenaPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/ArenaPage.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/BasePage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/BasePage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/BattlePage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/BattlePage.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/ChatPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/ChatPage.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/FriendPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/FriendPage.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/HomePage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/HomePage.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/LoginPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/LoginPage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/RecruitPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/RecruitPage.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/SettingsPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/SettingsPage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/StorePage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/StorePage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/TowerPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/TowerPage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/VipPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/VipPage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/scripts/ActivityScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/scripts/ActivityScript.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/scripts/DailyTasksScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/scripts/DailyTasksScript.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/scripts/TaskRunner.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/scripts/TaskRunner.kt" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -52,7 +67,7 @@
   <component name="ClangdSettings">
     <option name="formatViaClangd" value="false" />
   </component>
-  <component name="ExecutionTargetManager" SELECTED_TARGET="device_and_snapshot_combo_box_target[Default::serial=127.0.0.1:5557;connection=b1bdd0e4]" />
+  <component name="ExecutionTargetManager" SELECTED_TARGET="device_and_snapshot_combo_box_target[Default::serial=127.0.0.1:5557;connection=4d54088b]" />
   <component name="ExternalProjectsData">
     <projectState path="$PROJECT_DIR$">
       <ProjectState />
@@ -74,6 +89,13 @@
         </projects_view>
       </state>
     </system>
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Kotlin Script" />
+      </list>
+    </option>
   </component>
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -102,37 +124,41 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Android App.app.executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.cidr.known.project.marker": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.readMode.enableVisualFormatting": "true",
-    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "cf.first.check.clang-format": "false",
-    "cidr.known.project.marker": "true",
-    "com.google.services.firebase.aqiPopupShown": "true",
-    "git-widget-placeholder": "master",
-    "ignore.virus.scanning.warn.message": "true",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "E:/projects/sgmjl/android-project/app/src/main/assets/templates/tower_page",
-    "run.code.analysis.last.selected.profile": "pProject Default",
-    "settings.editor.selected.configurable": "vcs.Git"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Android App.app.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;com.google.services.firebase.aqiPopupShown&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;E:/projects/sgmjl/android-project/app/src/main/jniLibs&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;Modules&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.17&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.2&quot;,
+    &quot;run.code.analysis.last.selected.profile&quot;: &quot;pProject Default&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;vcs.Git&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="E:\projects\sgmjl\android-project\app\src\main\jniLibs" />
+      <recent name="E:\projects\sgmjl\android-project\app" />
+      <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\tower_page" />
       <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\chat_page" />
       <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\arena_page" />
-      <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\RecruitPage" />
-      <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\store_page" />
-      <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\friend_page" />
     </key>
     <key name="CopyKotlinDeclarationDialog.RECENTS_KEY">
       <recent name="com.gameauto.pages" />
+      <recent name="com.gameauto.utils" />
     </key>
   </component>
   <component name="RunManager">
@@ -275,7 +301,31 @@
       <option name="project" value="LOCAL" />
       <updated>1784467547702</updated>
     </task>
-    <option name="localTasksCounter" value="9" />
+    <task id="LOCAL-00009" summary="已完善：&#10;试炼塔&#10;商铺&#10;将军府&#10;好友赠送、切磋&#10;发起军团援助、聊天&#10;竞技场">
+      <option name="closed" value="true" />
+      <created>1784556575015</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1784556575015</updated>
+    </task>
+    <task id="LOCAL-00010" summary="已完善：&#10;试炼塔&#10;商铺&#10;将军府&#10;好友赠送、切磋&#10;发起军团援助、聊天&#10;竞技场">
+      <option name="closed" value="true" />
+      <created>1784556600151</created>
+      <option name="number" value="00010" />
+      <option name="presentableId" value="LOCAL-00010" />
+      <option name="project" value="LOCAL" />
+      <updated>1784556600151</updated>
+    </task>
+    <task id="LOCAL-00011" summary="已完善：&#10;试炼塔&#10;商铺&#10;将军府&#10;好友赠送、切磋&#10;发起军团援助、聊天&#10;竞技场">
+      <option name="closed" value="true" />
+      <created>1784556635534</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1784556635534</updated>
+    </task>
+    <option name="localTasksCounter" value="12" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -293,6 +343,7 @@
     <MESSAGE value="首次提交" />
     <MESSAGE value="增加切换账号功能" />
     <MESSAGE value="增加完善vip奖励领取功能" />
+    <MESSAGE value="已完善：&#10;试炼塔&#10;商铺&#10;将军府&#10;好友赠送、切磋&#10;发起军团援助、聊天&#10;竞技场&#10;&#10;修复已知bug" />
     <MESSAGE value="已完善：&#10;试炼塔&#10;商铺&#10;将军府&#10;好友赠送、切磋&#10;发起军团援助、聊天&#10;竞技场" />
     <option name="LAST_COMMIT_MESSAGE" value="已完善：&#10;试炼塔&#10;商铺&#10;将军府&#10;好友赠送、切磋&#10;发起军团援助、聊天&#10;竞技场" />
   </component>
@@ -301,12 +352,17 @@
       <map>
         <entry key="com.gameauto">
           <value>
-            <CheckInfo lastCheckTimestamp="1784383319170" />
+            <CheckInfo lastCheckTimestamp="1784724530736" />
           </value>
         </entry>
         <entry key="com.gameauto.test">
           <value>
-            <CheckInfo lastCheckTimestamp="1784383319170" />
+            <CheckInfo lastCheckTimestamp="1784724530736" />
+          </value>
+        </entry>
+        <entry key="org.opencv.test">
+          <value>
+            <CheckInfo lastCheckTimestamp="1784727890995" />
           </value>
         </entry>
       </map>

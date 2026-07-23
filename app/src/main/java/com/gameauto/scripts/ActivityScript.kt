@@ -52,18 +52,18 @@ class ActivityScript(private val service: GameAccessibilityService) {
         return withContext(Dispatchers.IO) {
             try {
                 when (activityId) {
-                    "hongyun" -> runHongyunActivity(options)
-                    "dihun_dizun" -> runDihunDizunActivity(options)
-                    "huangbang" -> runHuangbangActivity(options)
+//                    "hongyun" -> runHongyunActivity(options)
+//                    "dihun_dizun" -> runDihunDizunActivity(options)
+//                    "huangbang" -> runHuangbangActivity(options)
                     "shenmo" -> runShenmoActivity(options)
-                    "zhulu" -> runZhuluActivity(options)
-                    "bogu" -> runBoguActivity(options)
-                    "shenshou" -> runShenshouActivity(options)
-                    "shengling" -> runShenglingActivity(options)
-                    "libinmoma" -> runLibinmomaActivity(options)
-                    "jingzhentu" -> runJingzhentuActivity(options)
-                    "zhenling" -> runZhenlingActivity(options)
-                    "lianmeng" -> runLianmengActivity(options)
+//                    "zhulu" -> runZhuluActivity(options)
+//                    "bogu" -> runBoguActivity(options)
+//                    "shenshou" -> runShenshouActivity(options)
+//                    "shengling" -> runShenglingActivity(options)
+//                    "libinmoma" -> runLibinmomaActivity(options)
+//                    "jingzhentu" -> runJingzhentuActivity(options)
+//                    "zhenling" -> runZhenlingActivity(options)
+//                    "lianmeng" -> runLianmengActivity(options)
                     
                     else -> {
                         service.log("未知活动ID: $activityId")
@@ -79,53 +79,53 @@ class ActivityScript(private val service: GameAccessibilityService) {
     
     // ==================== 具体活动方法 ====================
     
-    /**
-     * 天降鸿运活动
-     */
-    private suspend fun runHongyunActivity(options: List<String>): Boolean {
-        return try {
-            homePage.goHome()
-            val activityPage = homePage.enterActivity()
-            val success = activityPage.doActivityReward("hongyun", options)
-            activityPage.backToHome()
-            success
-        } catch (e: Exception) {
-            service.log("天降鸿运失败: ${e.message}")
-            false
-        }
-    }
+//    /**
+//     * 天降鸿运活动
+//     */
+//    private suspend fun runHongyunActivity(options: List<String>): Boolean {
+//        return try {
+//            homePage.goHome()
+//            val activityPage = homePage.enterActivity()
+//            val success = activityPage.doActivityReward("hongyun", options)
+//            activityPage.backToHome()
+//            success
+//        } catch (e: Exception) {
+//            service.log("天降鸿运失败: ${e.message}")
+//            false
+//        }
+//    }
+//
+//    /**
+//     * 帝魂帝尊活动
+//     */
+//    private suspend fun runDihunDizunActivity(options: List<String>): Boolean {
+//        return try {
+//            homePage.goHome()
+//            val activityPage = homePage.enterActivity()
+//            val success = activityPage.doActivityReward("dihun_dizun", options)
+//            activityPage.backToHome()
+//            success
+//        } catch (e: Exception) {
+//            service.log("帝魂帝尊失败: ${e.message}")
+//            false
+//        }
+//    }
     
-    /**
-     * 帝魂帝尊活动
-     */
-    private suspend fun runDihunDizunActivity(options: List<String>): Boolean {
-        return try {
-            homePage.goHome()
-            val activityPage = homePage.enterActivity()
-            val success = activityPage.doActivityReward("dihun_dizun", options)
-            activityPage.backToHome()
-            success
-        } catch (e: Exception) {
-            service.log("帝魂帝尊失败: ${e.message}")
-            false
-        }
-    }
-    
-    /**
-     * 奋揭皇榜活动
-     */
-    private suspend fun runHuangbangActivity(options: List<String>): Boolean {
-        return try {
-            homePage.goHome()
-            val activityPage = homePage.enterActivity()
-            val success = activityPage.doActivityReward("huangbang", options)
-            activityPage.backToHome()
-            success
-        } catch (e: Exception) {
-            service.log("奋揭皇榜失败: ${e.message}")
-            false
-        }
-    }
+//    /**
+//     * 奋揭皇榜活动
+//     */
+//    private suspend fun runHuangbangActivity(options: List<String>): Boolean {
+//        return try {
+//            homePage.goHome()
+//            val activityPage = homePage.enterDemonActivity()
+//            val success = activityPage.doActivityReward("huangbang", options)
+//            activityPage.backToHome()
+//            success
+//        } catch (e: Exception) {
+//            service.log("奋揭皇榜失败: ${e.message}")
+//            false
+//        }
+//    }
     
     /**
      * 傲世神魔活动
@@ -133,141 +133,142 @@ class ActivityScript(private val service: GameAccessibilityService) {
     private suspend fun runShenmoActivity(options: List<String>): Boolean {
         return try {
             homePage.goHome()
-            val activityPage = homePage.enterActivity()
-            val success = activityPage.doActivityReward("shenmo", options)
-            activityPage.backToHome()
-            success
+            val activityPage = homePage.enterDemonActivity()
+//            val success = activityPage.doActivityReward("shenmo", options)
+//            activityPage.backToHome()
+//            success
+            true
         } catch (e: Exception) {
             service.log("傲世神魔失败: ${e.message}")
             false
         }
     }
     
-    /**
-     * 逐鹿中原活动
-     */
-    private suspend fun runZhuluActivity(options: List<String>): Boolean {
-        return try {
-            homePage.goHome()
-            val activityPage = homePage.enterActivity()
-            val success = activityPage.doActivityReward("zhulu", options)
-            activityPage.backToHome()
-            success
-        } catch (e: Exception) {
-            service.log("逐鹿中原失败: ${e.message}")
-            false
-        }
-    }
-    
-    /**
-     * 博古通今活动
-     */
-    private suspend fun runBoguActivity(options: List<String>): Boolean {
-        return try {
-            homePage.goHome()
-            val activityPage = homePage.enterActivity()
-            val success = activityPage.doActivityReward("bogu", options)
-            activityPage.backToHome()
-            success
-        } catch (e: Exception) {
-            service.log("博古通今失败: ${e.message}")
-            false
-        }
-    }
-    
-    /**
-     * 神兽降世活动
-     */
-    private suspend fun runShenshouActivity(options: List<String>): Boolean {
-        return try {
-            homePage.goHome()
-            val activityPage = homePage.enterActivity()
-            val success = activityPage.doActivityReward("shenshou", options)
-            activityPage.backToHome()
-            success
-        } catch (e: Exception) {
-            service.log("神兽降世失败: ${e.message}")
-            false
-        }
-    }
-    
-    /**
-     * 圣灵神殿活动
-     */
-    private suspend fun runShenglingActivity(options: List<String>): Boolean {
-        return try {
-            homePage.goHome()
-            val activityPage = homePage.enterActivity()
-            val success = activityPage.doActivityReward("shengling", options)
-            activityPage.backToHome()
-            success
-        } catch (e: Exception) {
-            service.log("圣灵神殿失败: ${e.message}")
-            false
-        }
-    }
-    
-    /**
-     * 厉兵秣马活动
-     */
-    private suspend fun runLibinmomaActivity(options: List<String>): Boolean {
-        return try {
-            homePage.goHome()
-            val activityPage = homePage.enterActivity()
-            val success = activityPage.doActivityReward("libinmoma", options)
-            activityPage.backToHome()
-            success
-        } catch (e: Exception) {
-            service.log("厉兵秣马失败: ${e.message}")
-            false
-        }
-    }
-    
-    /**
-     * 八阵奇图活动
-     */
-    private suspend fun runJingzhentuActivity(options: List<String>): Boolean {
-        return try {
-            homePage.goHome()
-            val activityPage = homePage.enterActivity()
-            val success = activityPage.doActivityReward("jingzhentu", options)
-            activityPage.backToHome()
-            success
-        } catch (e: Exception) {
-            service.log("八阵奇图失败: ${e.message}")
-            false
-        }
-    }
-    
-    /**
-     * 净世真灵活动
-     */
-    private suspend fun runZhenlingActivity(options: List<String>): Boolean {
-        return try {
-            homePage.goHome()
-            val activityPage = homePage.enterActivity()
-            val success = activityPage.doActivityReward("zhenling", options)
-            activityPage.backToHome()
-            success
-        } catch (e: Exception) {
-            service.log("净世真灵失败: ${e.message}")
-            false
-        }
-    }
-    
-    /**
-     * 联盟副本活动
-     */
-    private suspend fun runLianmengActivity(options: List<String>): Boolean {
-        return try {
-            homePage.goHome()
-            val activityPage = homePage.enterActivity()
-            val success = activityPage.doActivityReward("lianmeng", options)
-            activityPage.backToHome()
-            success
-        } catch (e: Exception) {
-            service.log("联盟副本失败: ${e.message}")
-            false
-        }
-    }
+//    /**
+//     * 逐鹿中原活动
+//     */
+//    private suspend fun runZhuluActivity(options: List<String>): Boolean {
+//        return try {
+//            homePage.goHome()
+//            val activityPage = homePage.enterDemonActivity()
+//            val success = activityPage.doActivityReward("zhulu", options)
+//            activityPage.backToHome()
+//            success
+//        } catch (e: Exception) {
+//            service.log("逐鹿中原失败: ${e.message}")
+//            false
+//        }
+//    }
+//
+//    /**
+//     * 博古通今活动
+//     */
+//    private suspend fun runBoguActivity(options: List<String>): Boolean {
+//        return try {
+//            homePage.goHome()
+//            val activityPage = homePage.enterDemonActivity()
+//            val success = activityPage.doActivityReward("bogu", options)
+//            activityPage.backToHome()
+//            success
+//        } catch (e: Exception) {
+//            service.log("博古通今失败: ${e.message}")
+//            false
+//        }
+//    }
+//
+//    /**
+//     * 神兽降世活动
+//     */
+//    private suspend fun runShenshouActivity(options: List<String>): Boolean {
+//        return try {
+//            homePage.goHome()
+//            val activityPage = homePage.enterActivity()
+//            val success = activityPage.doActivityReward("shenshou", options)
+//            activityPage.backToHome()
+//            success
+//        } catch (e: Exception) {
+//            service.log("神兽降世失败: ${e.message}")
+//            false
+//        }
+//    }
+//
+//    /**
+//     * 圣灵神殿活动
+//     */
+//    private suspend fun runShenglingActivity(options: List<String>): Boolean {
+//        return try {
+//            homePage.goHome()
+//            val activityPage = homePage.enterActivity()
+//            val success = activityPage.doActivityReward("shengling", options)
+//            activityPage.backToHome()
+//            success
+//        } catch (e: Exception) {
+//            service.log("圣灵神殿失败: ${e.message}")
+//            false
+//        }
+//    }
+//
+//    /**
+//     * 厉兵秣马活动
+//     */
+//    private suspend fun runLibinmomaActivity(options: List<String>): Boolean {
+//        return try {
+//            homePage.goHome()
+//            val activityPage = homePage.enterActivity()
+//            val success = activityPage.doActivityReward("libinmoma", options)
+//            activityPage.backToHome()
+//            success
+//        } catch (e: Exception) {
+//            service.log("厉兵秣马失败: ${e.message}")
+//            false
+//        }
+//    }
+//
+//    /**
+//     * 八阵奇图活动
+//     */
+//    private suspend fun runJingzhentuActivity(options: List<String>): Boolean {
+//        return try {
+//            homePage.goHome()
+//            val activityPage = homePage.enterActivity()
+//            val success = activityPage.doActivityReward("jingzhentu", options)
+//            activityPage.backToHome()
+//            success
+//        } catch (e: Exception) {
+//            service.log("八阵奇图失败: ${e.message}")
+//            false
+//        }
+//    }
+//
+//    /**
+//     * 净世真灵活动
+//     */
+//    private suspend fun runZhenlingActivity(options: List<String>): Boolean {
+//        return try {
+//            homePage.goHome()
+//            val activityPage = homePage.enterActivity()
+//            val success = activityPage.doActivityReward("zhenling", options)
+//            activityPage.backToHome()
+//            success
+//        } catch (e: Exception) {
+//            service.log("净世真灵失败: ${e.message}")
+//            false
+//        }
+//    }
+//
+//    /**
+//     * 联盟副本活动
+//     */
+//    private suspend fun runLianmengActivity(options: List<String>): Boolean {
+//        return try {
+//            homePage.goHome()
+//            val activityPage = homePage.enterActivity()
+//            val success = activityPage.doActivityReward("lianmeng", options)
+//            activityPage.backToHome()
+//            success
+//        } catch (e: Exception) {
+//            service.log("联盟副本失败: ${e.message}")
+//            false
+//        }
+//    }
 }

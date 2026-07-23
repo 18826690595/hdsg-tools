@@ -29,6 +29,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.widget.EditText
 import android.widget.TextView
+import org.opencv.android.OpenCVLoader
+
+import com.gameauto.pages.BasePage
+
+
 /**
  * 主界面
  * 功能：
@@ -87,6 +92,22 @@ class MainActivity : AppCompatActivity() {
         
         // 设置 Toolbar
         setSupportActionBar(binding.toolbar)
+
+        // -------------------- 初始化 OpenCV --------------------
+        try {
+            val initSuccess = OpenCVLoader.initDebug()
+            if (initSuccess) {
+                Log.d(TAG, "✅ OpenCV 初始化成功")
+                BasePage.openCvEnabled = true
+            } else {
+                Log.e(TAG, "❌ OpenCV 初始化失败")
+                BasePage.openCvEnabled = false
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ OpenCV 初始化异常", e)
+            BasePage.openCvEnabled = false
+        }
+        // ----------------------------------------------------
 
         // ✅ 在这里添加 Root 权限检查（在初始化数据之前或之后都可以）
         checkAndRequestRoot()

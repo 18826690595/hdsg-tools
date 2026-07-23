@@ -199,7 +199,7 @@ class ActivityPage(
                 Log.d(TAG, "执行恢复操作：返回首页 → 重新进入活动")
                 homePage.goHome()
                 delay(500)
-                homePage.enterActivity()
+//                homePage.enterActivity()
                 delay(500)
                 enterActivity(activityType)
             }

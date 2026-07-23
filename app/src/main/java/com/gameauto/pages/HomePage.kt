@@ -3,6 +3,7 @@ package com.gameauto.pages
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
+import com.gameauto.utils.ImageUtilsOpencv
 
 /**
  * 游戏首页页面对象（导航中心）
@@ -28,28 +29,77 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         // 首页特征元素-擂台
         const val HOME_TEMPLATE = "templates/home_page/home_page.png"
 
+        // 军团入口
+        const val HOME_PAGE_LEGION = "templates/home_page/legion.png"
+
+        const val HOME_PAGE_DEMON = "templates/home_page/demon.png"
+
+
+        // 活动区域
+        private val DEMON_REGION = ImageUtilsOpencv.Region(
+            x = 0,
+            y = 100,
+            width = 720,
+            height = 550
+        )
+
+
+
+
+        // 军团区域
+        private val LEGION_REGION = ImageUtilsOpencv.Region(
+            x = 0,
+            y = 1130,
+            width = 720,
+            height = 150
+        )
+
 
         // 弹窗1搜索区域
-        private val POPUP2_REGION = ImageUtils.Region(
-            x = 500,
-            y = 180,
-            width = 300,
-            height = 380
+        private val POPUP1_REGION = ImageUtilsOpencv.Region(
+            x = 380,
+            y = 820,
+            width = 250,
+            height = 100
         )
 
         // 弹窗2搜索区域
-        private val POUPS1_REGION = ImageUtils.Region(
+        private val POUPS2_REGION = ImageUtilsOpencv.Region(
             x = 620,
             y = 210,
             width = 80,
             height = 80
         )
 
+        // 好友icon friends
+        private val FRIENDS_REGION = ImageUtilsOpencv.Region(
+            x = 10,
+            y = 820,
+            width = 80,
+            height = 300
+        )
+
+        // 聊天icon
+        private val CHAT__REGION = ImageUtilsOpencv.Region(
+            x = 10,
+            y = 820,
+            width = 80,
+            height = 300
+        )
+
 
         // 首页检测擂台icon
-        private val ARENA_REGION = ImageUtils.Region(
+        private val ARENA_REGION = ImageUtilsOpencv.Region(
             x = 100,
             y = 510,
+            width = 300,
+            height = 300
+        )
+
+        // VIP icon
+        private val VIP_REGION = ImageUtilsOpencv.Region(
+            x = 0,
+            y = 0,
             width = 300,
             height = 300
         )
@@ -95,12 +145,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         // 可能是弹窗遮挡，执行处理
         closePopup(timeout)
 
-
-
-
-
-
-        val hasHomeIcon = hasImageInRegion(
+        val hasHomeIcon = hasImageOpencv(
             templateFileName = HOME_TEMPLATE,
             region = ARENA_REGION,
             threshold = 0.8f
@@ -110,8 +155,6 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             Log.d(TAG, "✅ 通过图像识别检测到首页")
             return true
         }
-
-
 
         Log.d(TAG, "❌ 当前不在首页")
         return false
@@ -213,9 +256,9 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         Log.d(TAG, "快速检测并关闭弹窗...")
 
         val results = POPUP_TEMPLATES.map { template ->
-            val closed = clickImage(
+            val closed = clickImageOpencv(
                 templateFileName = template,
-                region = POPUP2_REGION,
+                region = POPUP1_REGION,
                 threshold = 0.8f
             )
             if (closed) {
@@ -246,9 +289,9 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
             // ========== 1. 优先处理弹窗1（遮挡层） ==========
             if (!popup1Closed) {
-                val hasPopup1 = hasImageInRegion(
+                val hasPopup1 = hasImageOpencv(
                     templateFileName = HOME_PAGE_POUPS1,
-                    region = ImageUtils.Region(380, 820, 250, 100),
+                    region = POPUP1_REGION,
                     threshold = 0.8f
                 )
 
@@ -268,10 +311,11 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
             // ========== 2. 检测并关闭弹窗2 ==========
             if (popup1Closed) {
-                val closed2 = clickByImageGrayscale(
+                val closed2 = clickImageOpencv(
                     templateFileName = HOME_PAGE_POUPS2,
-                    region = POUPS1_REGION,
-                    threshold = 0.4f
+                    region = POUPS2_REGION,
+                    timeoutMs = timeout,
+                    threshold = 0.8f
                 )
 
                 if (closed2) {
@@ -326,7 +370,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         if (!goHomeFast()) {
             Log.w(TAG, "无法回到首页，进入竞技场可能失败")
         }
-        val clickButtonIcon = clickImage(
+        val clickButtonIcon = clickImageOpencv(
             templateFileName = HOME_TEMPLATE,
             region = ARENA_REGION,
             threshold = 0.8f
@@ -358,19 +402,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         return DungeonPage(service, this)
     }
 
-    /**
-     * 进入活动页面
-     */
-    suspend fun enterActivity(): ActivityPage {
-        Log.d(TAG, "进入活动页面")
 
-        if (!goHomeFast()) {
-            Log.w(TAG, "无法回到首页，进入活动可能失败")
-        }
-
-        delay(1000)
-        return ActivityPage(service, this)
-    }
 
     /**
      * 进入好友页面
@@ -381,14 +413,9 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             return null
         }
 
-        val clickButtonIcon = clickByImageInRegion(
+        val clickButtonIcon = clickImageOpencv(
             templateFileName = HOME_PAGE_FRIENDS,
-            region = ImageUtils.Region(
-                x = 10,
-                y = 820,
-                width = 80,
-                height = 300
-            ),
+            region = FRIENDS_REGION,
             threshold = 0.8f
         )
 
@@ -408,14 +435,9 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             return null
         }
 
-        val clickButtonIcon = clickByImageInRegion(
+        val clickButtonIcon = clickImageOpencv(
             templateFileName = HOME_PAGE_CHAT,
-            region = ImageUtils.Region(
-                x = 10,
-                y = 820,
-                width = 80,
-                height = 300
-            ),
+            region = CHAT__REGION,
             threshold = 0.8f
         )
 
@@ -439,6 +461,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         }
 
         tapPercent(0.04f, 0.05f)
+        delay(500)
         return SettingsPage(service)
     }
 
@@ -450,9 +473,15 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             Log.w(TAG, "无法回到首页")
             return null
         }
-        delay(300)
-
-        tapPercent(0.08f, 0.1f)
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_PAGE_VIP,
+            region = VIP_REGION,
+            threshold = 0.7f
+        )
+        // 兜底坐标点击
+        if (!clickButtonIcon){
+            tapPercent(0.08f, 0.1f)
+        }
         Log.d(TAG, "点击vip入口")
         delay(300)
         return VipPage(service)
@@ -512,6 +541,137 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         delay(500)
         return RecruitPage(service)
     }
+
+
+    // 神魔活动入口
+    suspend fun enterDemonActivity(): ActivityPage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "无法回到首页")
+            return null
+        }
+        delay(300)
+
+        // 识别点击军团
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_PAGE_DEMON,
+            region = DEMON_REGION,
+            threshold = 0.8f
+        )
+
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击神魔活动入口")
+            delay(1000)
+//            return ActivityPage(service)
+        }
+
+        return null
+    }
+
+
+
+//
+//
+//    // 军团入口
+//    suspend fun enterLegion(): LegionPage? {
+//        if (!goHomeFast()) {
+//            Log.w(TAG, "无法回到首页")
+//            return null
+//        }
+//        delay(300)
+//
+//        // 识别点击军团
+//        val clickButtonIcon = clickImageOpencv(
+//            templateFileName = HOME_PAGE_LEGION,
+//            region = LEGION_REGION,
+//            threshold = 0.8f
+//        )
+//
+//        if (clickButtonIcon) {
+//            Log.d(TAG, "✅ 通过图像识别点击军团入口")
+//            delay(1000)
+//            return LegionPage(service)
+//        }
+//
+//        return null
+//    }
+//
+//    // 野外入口
+//    suspend fun enterOutdoor): OutdoorPage? {
+//        if (!goHomeFast()) {
+//            Log.w(TAG, "无法回到首页")
+//            return null
+//        }
+//        delay(300)
+//
+//        // 识别点击野外
+//        val clickButtonIcon = clickImageOpencv(
+//            templateFileName = HOME_PAGE_CHAT,
+//            region = ,
+//            threshold = 0.8f
+//        )
+//
+//        if (clickButtonIcon) {
+//            Log.d(TAG, "✅ 通过图像识别点击野外入口")
+//            delay(1000)
+//            return OutdoorPage(service)
+//        }
+//
+//        return null
+//    }
+//
+//
+//    // 征战入口
+//    suspend fun enterOutdoor): OutdoorPage? {
+//        if (!goHomeFast()) {
+//            Log.w(TAG, "无法回到首页")
+//            return null
+//        }
+//        delay(300)
+//
+//        // 识别点击野外
+//        val clickButtonIcon = clickImageOpencv(
+//            templateFileName = HOME_PAGE_CHAT,
+//            region = ,
+//            threshold = 0.8f
+//        )
+//
+//        if (clickButtonIcon) {
+//            Log.d(TAG, "✅ 通过图像识别点击征战入口")
+//            delay(1000)
+//            return OutdoorPage(service)
+//        }
+//
+//        return null
+//    }
+//
+//
+//
+//    // 征战入口
+//    suspend fun enterOutdoor): OutdoorPage? {
+//        if (!goHomeFast()) {
+//            Log.w(TAG, "无法回到首页")
+//            return null
+//        }
+//        delay(300)
+//
+//        // 识别点击野外
+//        val clickButtonIcon = clickImageOpencv(
+//            templateFileName = HOME_PAGE_CHAT,
+//            region = ,
+//            threshold = 0.8f
+//        )
+//
+//        if (clickButtonIcon) {
+//            Log.d(TAG, "✅ 通过图像识别点击征战入口")
+//            delay(1000)
+//            return OutdoorPage(service)
+//        }
+//
+//        return null
+//    }
+//
+//
+
 
 
 }

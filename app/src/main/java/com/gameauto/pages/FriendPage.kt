@@ -4,6 +4,7 @@ package com.gameauto.pages
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
+import com.gameauto.utils.ImageUtilsOpencv
 
 /**
  * 好友页面 PO
@@ -26,7 +27,7 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
         private const val TEMPLATE_SPAR = "templates/friend_page/spar.png"
 
         // 一键赠礼按钮区域参数
-        private val GIFT_ALL_REGION = ImageUtils.Region(
+        private val GIFT_ALL_REGION = ImageUtilsOpencv.Region(
             x = 420,
             y = 1050,
             width = 300,
@@ -36,7 +37,7 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         // 切磋区域 30,900,675,380
-        private val SPAR_REGION = ImageUtils.Region(
+        private val SPAR_REGION = ImageUtilsOpencv.Region(
             x = 30,
             y = 900,
             width = 675,
@@ -93,7 +94,7 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
         delay(500)
         clickFriendList()
 
-        val clicked = clickImage(
+        val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_GIFT_ALL,
             region = GIFT_ALL_REGION,
             threshold = 0.8f
@@ -160,7 +161,7 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
         clickFriendAvatar()
 
         //点击切磋
-        val clickSpar = clickImage(
+        val clickSpar = clickImageOpencv(
             templateFileName = TEMPLATE_SPAR,
             region = SPAR_REGION,
             threshold = 0.8f
@@ -173,6 +174,24 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
         }
 
         return null
+
+
+    }
+
+
+    // 切磋窗口兜底关闭
+
+    suspend fun clickFriend() {
+
+        // 图像识别点击返回 暂无需求
+        delay(2300)
+
+
+        // 通过坐标点击返回
+        tapPercent(0.88f, 0.03f)
+        Log.d(FriendPage.TAG, "点击好友列表")
+        delay(300)
+
 
 
     }

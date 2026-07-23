@@ -55,7 +55,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 "idle_reward" -> runIdleRewardTask()
                 "daily_gift" -> runDailyGiftTask()
                 "vip_reward" -> runVipTask()
-                "arena_3" -> runArenaTask(3)
+                "arena_3" -> runArenaTask(5)
                 "shop_1" -> runStoreTask()
                 "recruit_1" -> runRecruitTask()
                 "explore" -> runExploreTask(3)
@@ -352,6 +352,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 return false
             }
             val successBattle = battlePage.waitForFightEnd()
+            // 兜底关闭弹窗
+            friendPage.clickFriend()
             service.log(if (successBattle) "✅ 战斗操作成功" else "❌ 战斗操作成功")
             true
 
@@ -372,6 +374,9 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 service.log("❌ 进入试炼塔页面失败")
                 return false
             }
+
+            // 领取试炼塔奖励
+            if (towerPage.doClaim()) service.log("领取成功") else service.log("领取失败")
 
             var allSuccess = true
             // 2. 循环挑战 3 次（业务流程由脚本控制）

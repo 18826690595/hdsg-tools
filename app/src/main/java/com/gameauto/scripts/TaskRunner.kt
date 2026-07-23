@@ -83,7 +83,7 @@ class TaskRunner(private val service: GameAccessibilityService) {
         val accounts: List<AccountInfo> = emptyList(), // 多账号列表
         // 循环运行配置
         val isLoop: Boolean = false,                        // 是否循环运行
-        val loopIntervalSeconds: Int = 300                  // 循环间隔时间（秒），默认5分钟
+        val loopIntervalSeconds: Int = 10                  // 循环间隔时间（秒），默认5分钟
     )
     
     /**
@@ -154,7 +154,7 @@ class TaskRunner(private val service: GameAccessibilityService) {
         // ✅ 先执行第一个账号的任务（因为 prepareGame 已经登录了第一个账号）
         service.log("执行第一个账号的任务: ${config.accounts.firstOrNull()?.username}")
         service.updateStatus("运行中")
-        homePage.goHome()
+//        homePage.goHome()
         executeTasksByMode(config)
         service.log("📋 日常任务ID列表: ${config.dailyTaskIds}")
 
@@ -172,15 +172,7 @@ class TaskRunner(private val service: GameAccessibilityService) {
         service.log("任务执行完成")
     }
 
-    /**
-     * 循环运行
-     */
-    /**
-     * 循环运行
-     */
-    /**
-     * 循环运行
-     */
+
     /**
      * 循环运行
      */
@@ -214,7 +206,7 @@ class TaskRunner(private val service: GameAccessibilityService) {
 
                 // ✅ 执行第一个账号的任务
                 service.log("执行第一个账号的任务: ${config.accounts.firstOrNull()?.username}")
-                homePage.goHome()
+//                homePage.goHome()
                 executeTasksByMode(config)
 
                 // ✅ 退出登录
@@ -255,7 +247,7 @@ class TaskRunner(private val service: GameAccessibilityService) {
                 }
 
                 // 执行任务
-                homePage.goHome()
+//                homePage.goHome()
                 executeTasksByMode(config)
 
                 // 退出登录
@@ -556,7 +548,7 @@ class TaskRunner(private val service: GameAccessibilityService) {
                 val waitTime = config.loopIntervalSeconds
                 service.log("等待 ${waitTime} 秒后切换到下一个账号...")
                 service.updateStatus("等待切换到下一个账号 (${waitTime}秒)")
-                delay(waitTime * 1000L)
+                delay(waitTime * 1L)
             }
         }
 

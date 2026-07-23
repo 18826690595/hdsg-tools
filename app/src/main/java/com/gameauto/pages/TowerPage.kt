@@ -3,7 +3,7 @@ package com.gameauto.pages
 
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
-import com.gameauto.utils.ImageUtils
+import com.gameauto.utils.ImageUtilsOpencv
 import kotlinx.coroutines.delay
 
 /**
@@ -21,16 +21,35 @@ class TowerPage(service: GameAccessibilityService) : BasePage(service) {
         //挑战按钮
         private const val TEMPLATE_ATTACK = "templates/tower_page/attack.png"
 
-        // vip经验宝箱
-        private const val TEMPLATE_CHEST_BTN = "templates/tower_page/chest.png"
+        // 领取入口
+        private const val TEMPLATE_CHEST_BTN = "templates/tower_page/Chest.png"
+
+        // 领取按钮
+        private const val TEMPLATE_CLAIM_BTN = "templates/tower_page/Claim.png"
 
         // ==================== 区域常量 ====================
 
-        private val ALL_REGION = ImageUtils.Region(
+        private val ALL_REGION = ImageUtilsOpencv.Region(
             x = 0,
             y = 0,
             width = 720,
             height = 1280
+        )
+
+        //奖励区域Claim
+        private val CLAIM_REGION = ImageUtilsOpencv.Region(
+            x = 620,
+            y = 200,
+            width = 100,
+            height = 260
+        )
+
+        //领取区域Claim
+        private val CLICK_CLAIM_REGION = ImageUtilsOpencv.Region(
+            x = 238,
+            y = 961,
+            width = 258,
+            height = 130
         )
 
     }
@@ -57,16 +76,14 @@ class TowerPage(service: GameAccessibilityService) : BasePage(service) {
         return false
     }
 
-
-
     /**
-     * 出战
+     * 挑战试炼塔
      */
     suspend fun doFight(): BattlePage? {
-        Log.d(TAG, "出战")
+        Log.d(TAG, "挑战")
         delay(500)
         // 点击挑战按钮
-        val clicked = clickImage(
+        val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_ATTACK,
             region = ALL_REGION,
             threshold = 0.8f
@@ -78,6 +95,37 @@ class TowerPage(service: GameAccessibilityService) : BasePage(service) {
         }
         Log.w(TAG, "❌ 点击出战按钮失败")
         return null
+    }
+
+
+
+    /**
+     * 领取试炼塔奖励
+     */
+    suspend fun doClaim(): Boolean {
+        Log.d(TAG, "试炼塔奖励")
+        delay(500)
+        // 点击挑战按钮
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_CHEST_BTN,
+            region = CLAIM_REGION,
+            threshold = 0.6f
+        )
+        if (clicked) {
+            val clickedClaim = clickImageOpencv(
+                templateFileName = TEMPLATE_CLAIM_BTN,
+                region = CLICK_CLAIM_REGION,
+                threshold = 0.8f
+            )
+            if (clickedClaim) {
+                Log.d(TAG, "✅ 试炼塔奖励领取成功")
+                delay(500)
+                return true
+            }
+
+        }
+        Log.w(TAG, "❌ 试炼塔奖励领取失败")
+        return false
     }
 
 

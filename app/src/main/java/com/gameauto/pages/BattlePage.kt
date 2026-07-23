@@ -4,6 +4,7 @@ package com.gameauto.pages
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
+import com.gameauto.utils.ImageUtilsOpencv
 
 /**
  * 战斗页面
@@ -27,7 +28,7 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
 
         // ==================== 区域常量 ====================
 
-        private val ALL_REGION = ImageUtils.Region(
+        private val ALL_REGION = ImageUtilsOpencv.Region(
             x = 0,
             y = 0,
             width = 720,
@@ -35,7 +36,7 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
         )
 
         // 按钮所在区域 50,1000,670,160
-        private val BTT_REGION = ImageUtils.Region(
+        private val BTT_REGION = ImageUtilsOpencv.Region(
             x = 50,
             y = 1000,
             width = 670,
@@ -44,7 +45,7 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
 
 
         // 按钮所在区域 50,1000,670,160
-        private val END_REGION = ImageUtils.Region(
+        private val END_REGION = ImageUtilsOpencv.Region(
             x = 50,
             y = 1000,
             width = 370,
@@ -85,7 +86,7 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
         Log.d(TAG, "战斗操作")
 
         // 点击出战按钮
-        val clicked = clickImage(
+        val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_BATTLE,
             region = BTT_REGION,
             threshold = 0.8f
@@ -95,23 +96,23 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
             delay(500)
 
             // 点击跳过战斗
-            val confirm = clickImage(
+            val confirm = clickImageOpencv(
                 templateFileName = TEMPLATE_SKIP,
                 region = BTT_REGION,
                 threshold = 0.8f
             )
             if (confirm) {
                 Log.d(TAG, "✅ 跳过战斗")
-                delay(500)
+                delay(1500)
                 // 点击确定退出战斗页面
-                val confirm = clickImage(
+                val confirm = clickImageOpencv(
                     templateFileName = TEMPLATE_CONFIRM,
                     region = END_REGION,
                     threshold = 0.8f
                 )
                 if (confirm) {
                     Log.d(TAG, "✅ 确定战斗结束")
-                    delay(500)
+                    delay(800)
                     return true
                 }
             }
