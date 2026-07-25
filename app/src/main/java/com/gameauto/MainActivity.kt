@@ -29,9 +29,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.widget.EditText
 import android.widget.TextView
+import androidx.lifecycle.lifecycleScope
 import org.opencv.android.OpenCVLoader
 
 import com.gameauto.pages.BasePage
+import com.gameauto.utils.OcrHelper
 
 
 /**
@@ -126,6 +128,12 @@ class MainActivity : AppCompatActivity() {
         
         // 检查无障碍服务状态
         checkAccessibilityService()
+
+        // 初始化文字识别库
+        // 异步初始化 OCR
+        lifecycleScope.launch(Dispatchers.IO) {
+            OcrHelper.init(this@MainActivity)
+        }
     }
     
 

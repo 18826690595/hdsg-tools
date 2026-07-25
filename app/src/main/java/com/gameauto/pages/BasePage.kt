@@ -9,6 +9,7 @@ import com.gameauto.Constants
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
 import com.gameauto.utils.ImageUtilsOpencv
+import com.gameauto.utils.OcrHelper
 
 /**
  * 页面基类（Page Object 模式）
@@ -978,7 +979,7 @@ abstract class BasePage(
         region: ImageUtils.Region? = null,
         threshold: Float = 0.8f,
         timeoutMs: Long = 5000,
-        intervalMs: Long = 50
+        intervalMs: Long = 500
     ): Boolean {
         val startTime = System.currentTimeMillis()
         var attempt = 0
@@ -1286,7 +1287,7 @@ abstract class BasePage(
         region: ImageUtilsOpencv.Region? = null,
         threshold: Float = 0.8f,
         timeoutMs: Long = 5000,
-        intervalMs: Long = 200
+        intervalMs: Long = 500
     ): Boolean {
         val startTime = System.currentTimeMillis()
         while (System.currentTimeMillis() - startTime < timeoutMs) {
@@ -1336,7 +1337,7 @@ abstract class BasePage(
         region: ImageUtilsOpencv.Region? = null,
         threshold: Float = 0.8f,
         timeoutMs: Long = 5000,
-        intervalMs: Long = 150
+        intervalMs: Long = 500
     ): Boolean {
         if (!isOpenCvAvailable()) {
             Log.w(TAG, "OpenCV 不可用，clickImageOpencv 返回 false")
@@ -1379,6 +1380,76 @@ abstract class BasePage(
     }
 
 
+
+
+    // ==================== OCR 文字识别 ====================
+
+    // 在 BasePage.kt 中添加
+    protected suspend fun waitForTextOpencv(
+        targetText: String,
+        region: ImageUtilsOpencv.Region? = null,
+        timeoutMs: Long = 3000,
+        intervalMs: Long = 500
+    ): Boolean {
+        val startTime = System.currentTimeMillis()
+        while (System.currentTimeMillis() - startTime < timeoutMs) {
+            val screenshot = captureScreen() ?: continue
+            val targetBitmap = if (region != null) {
+                try {
+                    Bitmap.createBitmap(screenshot, region.x, region.y, region.width, region.height)
+                } catch (e: Exception) {
+                    screenshot.recycle()
+                    continue
+                }
+            } else {
+                screenshot
+            }
+            val text = OcrHelper.recognizeText(targetBitmap)
+            Log.d(TAG, "🔍 OCR 识别结果: '$text'")  // 打印完整识别文本
+            if (targetBitmap != screenshot) targetBitmap.recycle()
+            screenshot.recycle()
+
+            if (text.contains(targetText, ignoreCase = true)) {
+                Log.d(TAG, "✅ 检测到文字: '$targetText'")
+                return true
+            }
+            delay(intervalMs)
+        }
+        Log.w(TAG, "⏰ 等待文字 '$targetText' 超时")
+        return false
+    }
+
+
+
+    // BasePage.kt
+    /**
+     * 截取指定区域并识别文字（单次）
+     * @param region 识别区域（null 表示全屏）
+     * @return 识别到的文字，失败返回空字符串
+     */
+    protected suspend fun recognizeTextFromRegion(
+        region: ImageUtilsOpencv.Region? = null
+    ): String {
+
+
+        val screenshot = captureScreen() ?: return ""
+        val targetBitmap = if (region != null) {
+            try {
+                Bitmap.createBitmap(screenshot, region.x, region.y, region.width, region.height)
+            } catch (e: Exception) {
+                screenshot.recycle()
+                return ""
+            }
+        } else {
+            screenshot
+        }
+
+
+        val text = OcrHelper.recognizeText(targetBitmap)
+        if (targetBitmap != screenshot) targetBitmap.recycle()
+        screenshot.recycle()
+        return text
+    }
 
 
 }

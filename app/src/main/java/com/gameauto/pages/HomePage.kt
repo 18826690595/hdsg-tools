@@ -32,7 +32,11 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         // 军团入口
         const val HOME_PAGE_LEGION = "templates/home_page/legion.png"
 
+        // 神魔入口
         const val HOME_PAGE_DEMON = "templates/home_page/demon.png"
+
+        // 征战入口Conquest
+        const val HOME_CONQUEST = "templates/home_page/conquest.png"
 
 
         // 活动区域
@@ -41,6 +45,15 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             y = 100,
             width = 720,
             height = 550
+        )
+
+
+        // 活动区域
+        private val TEST_REGION = ImageUtilsOpencv.Region(
+            x = 610,
+            y = 200,
+            width = 100,
+            height = 356
         )
 
 
@@ -563,11 +576,47 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             delay(1000)
 //            return ActivityPage(service)
         }
+        // 识别点击军团
+        val testtt = waitForTextOpencv(
+            targetText = "礼",
+            region = TEST_REGION,
+        )
+
+        if (testtt) {
+            Log.d(TAG, "✅ 找到文字“礼包”")
+            delay(1000)
+//            return ActivityPage(service)
+        }
 
         return null
     }
 
 
+
+
+    // 征战入口
+    suspend fun enterConquest(): ConquestPage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "无法回到首页")
+            return null
+        }
+        delay(300)
+
+        // 识别点击征战
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_CONQUEST,
+            region = LEGION_REGION,
+            threshold = 0.8f
+        )
+
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击征战入口")
+            delay(1000)
+            return ConquestPage(service)
+        }
+
+        return null
+    }
 
 //
 //

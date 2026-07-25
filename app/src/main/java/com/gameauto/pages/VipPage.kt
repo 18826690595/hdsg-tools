@@ -4,6 +4,7 @@ package com.gameauto.pages
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
+import com.gameauto.utils.ImageUtilsOpencv
 import kotlinx.coroutines.delay
 
 /**
@@ -32,7 +33,7 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
 
         // ==================== 区域常量 ====================
 
-        private val ALL_REGION = ImageUtils.Region(
+        private val ALL_REGION = ImageUtilsOpencv.Region(
             x = 0,
             y = 0,
             width = 720,
@@ -74,7 +75,7 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
         Log.d(TAG, "领取vip宝箱")
 
         // 点击宝箱按钮
-        val clicked = clickByImageInRegion(
+        val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_CLAIM,
             region = ALL_REGION,
             threshold = 0.8f
@@ -84,7 +85,7 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
             delay(1000)
 
             // 点击领取按钮
-            val confirm = clickByImageInRegion(
+            val confirm = clickImageOpencv(
                 templateFileName = TEMPLATE_CHEST_BTN,
                 region = ALL_REGION,
                 threshold = 0.8f

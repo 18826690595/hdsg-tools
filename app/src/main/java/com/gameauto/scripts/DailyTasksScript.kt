@@ -52,7 +52,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
         return try {
             when (taskId) {
                 "email" -> runEmailTask()
-                "idle_reward" -> runIdleRewardTask()
+                "hang_profit" -> runIdleRewardTask()
                 "daily_gift" -> runDailyGiftTask()
                 "vip_reward" -> runVipTask()
                 "arena_3" -> runArenaTask(5)
@@ -103,11 +103,15 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
      */
     private suspend fun runIdleRewardTask(): Boolean {
         return try {
-            homePage.goHome()
-            val emailPage = homePage.enterEmail()
-            val success = emailPage.claimIdleReward()
-            emailPage.backToHome()
-            success
+            val ConquestPage = homePage.enterConquest()
+            if (ConquestPage == null) {
+                service.log("❌ 进入vip页面失败")
+                return false
+            }
+            ConquestPage.doDispatch()
+
+
+            true
         } catch (e: Exception) {
             service.log("领取挂机收益失败: ${e.message}")
             false
