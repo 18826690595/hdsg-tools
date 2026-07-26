@@ -26,6 +26,17 @@ abstract class BasePage(
         const val DEFAULT_DELAY = 500L
         // ✅ 全局开关：由 MainActivity 初始化时设置
         var openCvEnabled = false
+
+        // 确定
+        private const val TEMPLATE_YES = "templates/BasePage/yes.png"
+
+        // 关闭按钮
+        private const val TEMPLATE_CLOSE = "templates/BasePage/Close.png"
+        // 返回上一级
+        private const val TEMPLATE_BACK = "templates/BasePage/back.png"
+        // 确定按钮
+        private const val TEMPLATE_CONFIRM = "templates/BasePage/confirm.png"
+
     }
 
     /**
@@ -357,12 +368,96 @@ abstract class BasePage(
         return ImageUtils.hasButtonInRegion(screen, xPercent, yPercent, widthPercent, heightPercent)
     }
 
+
+
+
+    /**
+     * 返回
+     *
+     */
+    suspend fun goOpencvBack(): Boolean {
+
+        // 点击返回
+        val confirm = clickImageOpencv(
+            templateFileName = TEMPLATE_BACK,
+            region = null,
+            threshold = 0.8f
+        )
+
+        if (confirm) {
+            Log.d(TAG, "✅ 点击返回成功")
+            return true
+        }
+        return false
+    }
+
+    /**
+     * 关闭按钮，opencv识别
+     */
+    suspend fun goClose(): Boolean {
+
+        // 点击返回
+        val confirm = clickImageOpencv(
+            templateFileName = TEMPLATE_CLOSE,
+            region = null,
+            threshold = 0.8f
+        )
+
+        if (confirm) {
+            Log.d(TAG, "✅ 点击关闭成功")
+            return true
+        }
+        return false
+    }
+
+    /**
+     * 关闭按钮，opencv识别
+     */
+    suspend fun goYes(): Boolean {
+
+        // 点击返回
+        val confirm = clickImageOpencv(
+            templateFileName = TEMPLATE_YES,
+            region = null,
+            threshold = 0.8f
+        )
+
+        if (confirm) {
+            Log.d(TAG, "✅ 点击确定成功")
+            return true
+        }
+        return false
+    }
+
+    /**
+     * 点击确定
+     */
+    suspend fun goConfirm(): Boolean {
+
+        // 点击返回
+        val confirm = clickImageOpencv(
+            templateFileName = TEMPLATE_CONFIRM,
+            region = null,
+            threshold = 0.8f
+        )
+
+        if (confirm) {
+            Log.d(TAG, "✅ 点击确定成功")
+            return true
+        }
+        return false
+    }
+
+
+
+
     /**
      * 返回上一页
      */
     protected fun goBack(): Boolean {
         return service.goBack()
     }
+
 
     /**
      * 返回首页（多次返回直到到达首页）

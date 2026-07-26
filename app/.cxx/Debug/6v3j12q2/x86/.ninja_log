@@ -1,0 +1,15 @@
+# ninja log v5
+0	42	0	clean	a21879e6983691b5
+0	32	0	clean	a21879e6983691b5
+0	31	0	clean	a21879e6983691b5
+0	47	8062639189222925	CMakeFiles/gameauto.dir/gameauto.cpp.o	f8a82f7a68fc78c6
+48	178	8062639190499959	E:/projects/sgmjl/android-project/app/build/intermediates/cxx/Debug/6v3j12q2/obj/x86/libgameauto.so	36a8b5bc616b400f
+0	31	0	clean	a21879e6983691b5
+0	69	8063495564223220	CMakeFiles/gameauto.dir/gameauto.cpp.o	f8a82f7a68fc78c6
+70	274	8063495566224248	E:/projects/sgmjl/android-project/app/build/intermediates/cxx/Debug/6v3j12q2/obj/x86/libgameauto.so	36a8b5bc616b400f
+0	34	0	clean	a21879e6983691b5
+1	84	8065208650655202	CMakeFiles/gameauto.dir/gameauto.cpp.o	f8a82f7a68fc78c6
+84	277	8065208652543838	E:/projects/sgmjl/android-project/app/build/intermediates/cxx/Debug/6v3j12q2/obj/x86/libgameauto.so	36a8b5bc616b400f
+1	31	0	clean	a21879e6983691b5
+0	34	0	clean	a21879e6983691b5
+1	33	0	clean	a21879e6983691b5

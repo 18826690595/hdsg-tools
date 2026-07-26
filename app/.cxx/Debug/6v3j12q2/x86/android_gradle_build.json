@@ -1,0 +1,38 @@
+{
+  "buildFiles": [
+    "E:\\projects\\sgmjl\\android-project\\app\\src\\main\\cpp\\CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "D:\\tool\\Android\\AndroidSKD\\cmake\\3.22.1\\bin\\ninja.exe",
+      "-C",
+      "E:\\projects\\sgmjl\\android-project\\app\\.cxx\\Debug\\6v3j12q2\\x86",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "D:\\tool\\Android\\AndroidSKD\\cmake\\3.22.1\\bin\\ninja.exe",
+    "-C",
+    "E:\\projects\\sgmjl\\android-project\\app\\.cxx\\Debug\\6v3j12q2\\x86",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "gameauto::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "x86",
+      "artifactName": "gameauto",
+      "output": "E:\\projects\\sgmjl\\android-project\\app\\build\\intermediates\\cxx\\Debug\\6v3j12q2\\obj\\x86\\libgameauto.so",
+      "runtimeFiles": []
+    }
+  },
+  "toolchains": {
+    "toolchain": {
+      "cCompilerExecutable": "D:\\tool\\Android\\AndroidSKD\\ndk\\27.0.12077973\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang.exe",
+      "cppCompilerExecutable": "D:\\tool\\Android\\AndroidSKD\\ndk\\27.0.12077973\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang++.exe"
+    }
+  },
+  "cFileExtensions": [],
+  "cppFileExtensions": [
+    "cpp"
+  ]
+}

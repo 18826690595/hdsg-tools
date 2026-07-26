@@ -1,6 +1,7 @@
 package com.gameauto.scripts
 import com.gameauto.pages.BattlePage
 import com.gameauto.pages.HomePage
+import com.gameauto.pages.LegionPage
 import com.gameauto.service.GameAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -69,6 +70,9 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 "legion_help_5" -> runLegionHelpTask()
                 "alliance_help_5" -> runAllianceHelpTask()
                 "tower_3" -> runTowerTask(3)
+                "free_tax" -> runTax()
+                "guild_sacrifice_5" -> runLegionTask(2)
+
                 else -> {
                     service.log("未知任务ID: $taskId")
                     false
@@ -94,6 +98,51 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             success
         } catch (e: Exception) {
             service.log("领取邮件失败: ${e.message}")
+            false
+        }
+    }
+
+    /**
+     * 军团任务
+     */
+    private suspend fun runLegionTask(count: Int): Boolean {
+        return try {
+            homePage.goHome()
+            val legionPage = homePage.enterLegion()
+            if (legionPage == null){
+                service.log("进入军团页面失败")
+                return false
+            }
+            val success = legionPage.goLegion()
+            if (success){
+                val battlePage =  legionPage.goRaid()
+                if (battlePage == null){
+                    service.log("进入战斗页面失败")
+                    return false
+                }
+                repeat(count) { index ->
+                    battlePage.waitForFightEnd()
+                }
+
+            }
+            true
+        } catch (e: Exception) {
+            service.log("领取邮件失败: ${e.message}")
+            false
+        }
+    }
+
+
+    /**
+     * 领取税收
+     */
+    private suspend fun runTax(): Boolean {
+        return try {
+
+            val success = homePage.enterTax()
+            success
+        } catch (e: Exception) {
+            service.log("领取税收成功: ${e.message}")
             false
         }
     }

@@ -37,6 +37,16 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
         // 征战入口Conquest
         const val HOME_CONQUEST = "templates/home_page/conquest.png"
+        // 野外入口
+        const val HOME_OUT_DOOR = "templates/home_page/outDoor.png"
+        // 助战入口
+        const val HOME_SUPPORT = "templates/home_page/Support.png"
+        // 税收入口
+        const val HOME_TAX = "templates/home_page/tax.png"
+        // 领取免费税收
+        const val HOME_FREE_TAX = "templates/home_page/FreeTax.png"
+        // 试炼塔
+        const val HOME_TOWER_DOOR = "templates/home_page/towerDoor.png"
 
 
         // 活动区域
@@ -290,7 +300,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
      * @param timeout 最大等待时间（毫秒）
      * @return true-弹窗已关闭，false-超时
      */
-    suspend fun closePopup(timeout: Long = 10000L): Boolean {
+    suspend fun closePopup(timeout: Long = 1000L): Boolean {
         Log.d(TAG, "持续检测并关闭弹窗...（最长 ${timeout}ms）")
 
         val startTime = System.currentTimeMillis()
@@ -299,6 +309,8 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
         while (System.currentTimeMillis() - startTime < timeout) {
             Log.d(TAG, "⏳ 检测弹窗...")
+            // 点击一下返回，防止其他弹窗阻碍检测
+            tapPercent(0.05f, 0.97f)
 
             // ========== 1. 优先处理弹窗1（遮挡层） ==========
             if (!popup1Closed) {
@@ -509,10 +521,18 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         }
         delay(300)
 
-        tapPercent(0.7f, 0.45f)
-        Log.d(TAG, "点击试炼塔入口")
-        delay(300)
-        return TowerPage(service)
+        // 识别点击试炼塔入口
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_TOWER_DOOR,
+            region = null,
+            threshold = 0.8f
+        )
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击试炼塔入口")
+            delay(1000)
+            return TowerPage(service)
+        }
+        return null
     }
 
     // 商店入口
@@ -618,108 +638,122 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         return null
     }
 
-//
-//
-//    // 军团入口
-//    suspend fun enterLegion(): LegionPage? {
-//        if (!goHomeFast()) {
-//            Log.w(TAG, "无法回到首页")
-//            return null
-//        }
-//        delay(300)
-//
-//        // 识别点击军团
-//        val clickButtonIcon = clickImageOpencv(
-//            templateFileName = HOME_PAGE_LEGION,
-//            region = LEGION_REGION,
-//            threshold = 0.8f
-//        )
-//
-//        if (clickButtonIcon) {
-//            Log.d(TAG, "✅ 通过图像识别点击军团入口")
-//            delay(1000)
-//            return LegionPage(service)
-//        }
-//
-//        return null
-//    }
-//
-//    // 野外入口
-//    suspend fun enterOutdoor): OutdoorPage? {
-//        if (!goHomeFast()) {
-//            Log.w(TAG, "无法回到首页")
-//            return null
-//        }
-//        delay(300)
-//
-//        // 识别点击野外
-//        val clickButtonIcon = clickImageOpencv(
-//            templateFileName = HOME_PAGE_CHAT,
-//            region = ,
-//            threshold = 0.8f
-//        )
-//
-//        if (clickButtonIcon) {
-//            Log.d(TAG, "✅ 通过图像识别点击野外入口")
-//            delay(1000)
-//            return OutdoorPage(service)
-//        }
-//
-//        return null
-//    }
-//
-//
-//    // 征战入口
-//    suspend fun enterOutdoor): OutdoorPage? {
-//        if (!goHomeFast()) {
-//            Log.w(TAG, "无法回到首页")
-//            return null
-//        }
-//        delay(300)
-//
-//        // 识别点击野外
-//        val clickButtonIcon = clickImageOpencv(
-//            templateFileName = HOME_PAGE_CHAT,
-//            region = ,
-//            threshold = 0.8f
-//        )
-//
-//        if (clickButtonIcon) {
-//            Log.d(TAG, "✅ 通过图像识别点击征战入口")
-//            delay(1000)
-//            return OutdoorPage(service)
-//        }
-//
-//        return null
-//    }
-//
-//
-//
-//    // 征战入口
-//    suspend fun enterOutdoor): OutdoorPage? {
-//        if (!goHomeFast()) {
-//            Log.w(TAG, "无法回到首页")
-//            return null
-//        }
-//        delay(300)
-//
-//        // 识别点击野外
-//        val clickButtonIcon = clickImageOpencv(
-//            templateFileName = HOME_PAGE_CHAT,
-//            region = ,
-//            threshold = 0.8f
-//        )
-//
-//        if (clickButtonIcon) {
-//            Log.d(TAG, "✅ 通过图像识别点击征战入口")
-//            delay(1000)
-//            return OutdoorPage(service)
-//        }
-//
-//        return null
-//    }
-//
-//
+
+
+    // 军团入口
+    suspend fun enterLegion(): LegionPage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "无法回到首页")
+            return null
+        }
+        delay(300)
+
+        // 识别点击军团
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_PAGE_LEGION,
+            region = LEGION_REGION,
+            threshold = 0.8f
+        )
+
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击军团入口")
+            delay(1000)
+            return LegionPage(service)
+        }
+
+        return null
+    }
+
+    // 野外入口
+    suspend fun enterOutdoor(): OutDoorPage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "无法回到首页")
+            return null
+        }
+        delay(300)
+
+        // 识别点击野外
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_OUT_DOOR,
+            region = LEGION_REGION,
+            threshold = 0.8f
+        )
+
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击野外入口")
+            delay(1000)
+            return OutDoorPage(service)
+        }
+
+        return null
+    }
+
+
+    // 助战入口
+    suspend fun enterSupport(): SupportPage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "无法回到首页")
+            return null
+        }
+        delay(300)
+
+        // 识别点击野外
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_SUPPORT,
+            region = LEGION_REGION,
+            threshold = 0.8f
+        )
+
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击征战入口")
+            delay(1000)
+            return SupportPage(service)
+        }
+
+        return null
+    }
+
+
+    // 税收
+    suspend fun enterTax(): Boolean {
+        if (!goHomeFast()) {
+            Log.w(TAG, "无法回到首页")
+            return false
+        }
+        delay(300)
+
+        // 识别点击税收入口
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_TAX,
+            region = null,
+            threshold = 0.8f
+        )
+
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击税收入口")
+            delay(500)
+            // 领取免费税收
+            repeat(5) { index ->
+                val clickButtonIcon = clickImageOpencv(
+                    templateFileName = HOME_FREE_TAX,
+                    region = null,
+                    threshold = 0.9f
+                )
+                if (clickButtonIcon) {
+                    Log.d(TAG, "✅ 领取免费税收成功")
+                    delay(300)
+                }else{
+                    return true
+                }
+            }
+            return true
+
+        }
+
+        return false
+    }
+
+
 
 
 

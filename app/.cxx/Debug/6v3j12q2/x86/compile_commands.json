@@ -1,0 +1,7 @@
+[
+{
+  "directory": "E:/projects/sgmjl/android-project/app/.cxx/Debug/6v3j12q2/x86",
+  "command": "D:\\tool\\Android\\AndroidSKD\\ndk\\27.0.12077973\\toolchains\\llvm\\prebuilt\\windows-x86_64\\bin\\clang++.exe --target=i686-none-linux-android24 --sysroot=D:/tool/Android/AndroidSKD/ndk/27.0.12077973/toolchains/llvm/prebuilt/windows-x86_64/sysroot -Dgameauto_EXPORTS -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -o CMakeFiles\\gameauto.dir\\gameauto.cpp.o -c E:\\projects\\sgmjl\\android-project\\app\\src\\main\\cpp\\gameauto.cpp",
+  "file": "E:\\projects\\sgmjl\\android-project\\app\\src\\main\\cpp\\gameauto.cpp"
+}
+]
