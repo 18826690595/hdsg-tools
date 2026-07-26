@@ -38,12 +38,11 @@
 
     <!-- 提示 -->
     <TextView
-        android:id="@+id/tvBatchHint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="批量添加示例：账号名=test，后缀=01-10，生成 test01~test10"
-        android:textSize="12sp"
-        android:textColor="@color/text_hint"/>
+        android:textColor="@color/text_hint"
+        android:textSize="12sp" />
 
     <!-- 密码 -->
     <TextView

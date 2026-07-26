@@ -3,7 +3,6 @@ package com.gameauto.pages
 
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
-import com.gameauto.utils.ImageUtils
 import com.gameauto.utils.ImageUtilsOpencv
 
 /**
@@ -20,8 +19,7 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
         // ==================== 模板常量 ====================
         // 出战按钮
         private const val TEMPLATE_BATTLE = "templates/battle_page/battle.png"
-        // 确定按钮
-        private const val TEMPLATE_CONFIRM = "templates/battle_page/confirm.png"
+
 
         // 跳过战斗
         private const val TEMPLATE_SKIP = "templates/battle_page/skip.png"
@@ -93,7 +91,7 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 点击出战成功")
-            delay(500)
+            delay(800)
 
             // 点击跳过战斗
             val confirm = clickImageOpencv(
@@ -105,14 +103,9 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
                 Log.d(TAG, "✅ 跳过战斗")
                 delay(1500)
                 // 点击确定退出战斗页面
-                val confirm = clickImageOpencv(
-                    templateFileName = TEMPLATE_CONFIRM,
-                    region = END_REGION,
-                    threshold = 0.8f
-                )
-                if (confirm) {
+                if (goConfirm()) {
                     Log.d(TAG, "✅ 确定战斗结束")
-                    delay(800)
+                    delay(1000)
                     return true
                 }
             }

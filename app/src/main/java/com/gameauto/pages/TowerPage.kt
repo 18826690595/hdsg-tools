@@ -119,6 +119,8 @@ class TowerPage(service: GameAccessibilityService) : BasePage(service) {
             )
             if (clickedClaim) {
                 Log.d(TAG, "✅ 试炼塔奖励领取成功")
+                delay(1000)
+                tapPercent(0.4f, 0.95f)
                 delay(500)
                 return true
             }

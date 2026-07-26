@@ -390,11 +390,20 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         // 通过 BasePage.clickImage() 完成「区域截图 + 模板匹配 + 点击」
         // 搜索区域 (200, 880, 350x300) 是进入游戏按钮在屏幕上的大致位置
         // 区域搜索进入游戏按钮（200,880 起点，350x300 范围）
-        return clickImageOpencv(
+        val clicked = clickImageOpencv(
             templateFileName = RUN_GAME_TEMPLATE,
             region = RUN_GAME_REGION,
-            threshold = 0.8f
+            timeoutMs = 10000,
+            threshold = 0.9f
         )
+        if (clicked){
+            Log.w(TAG, "点击游戏成功")
+        }else{
+            tapPercent(0.5f, 0.77f)
+        }
+
+
+        return true
     }
 
     /**
@@ -478,19 +487,17 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         delay(1000)
         service.sendStatusUpdate("步骤7/7: 点击进入游戏...")
         Log.d(TAG, "========== 点击进入游戏 ==========")
-        clickEnterGame()
-        Log.d(TAG, "========== 登录流程完成 ==========")
-        delay(3000)
 
-        val homePage = HomePage(service)
-        val cleanSuccess = homePage.closePopup(timeout = 10000L)
-
-        if (cleanSuccess) {
-            Log.d(TAG, "✅ 登录完成，首页已清理干净")
-        } else {
-            Log.w(TAG, "⚠️ 登录完成，但首页可能还有弹窗")
+        repeat(2) { index ->
+            if (clickEnterGame()) {
+                Log.d(TAG, "========== 登录流程完成 ==========")
+                delay(3000)
+                return true
+            }
         }
 
         return true
+
+
     }
 }

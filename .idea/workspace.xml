@@ -5,7 +5,114 @@
       <config />
     </shared>
     <layouts>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/bg_button_circle.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/bg_button_circle_gray.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/bg_button_circle_orange.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/bg_button_circle_red.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/bg_button_outline.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/bg_button_outline_white.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/bg_control_panel.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/bg_edit_text.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/bg_floating_button.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/bg_order_circle.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/ic_account.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/ic_activity.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/ic_add.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/ic_arrow_right.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/ic_back.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/ic_daily.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/ic_debug.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/drawable/ic_delete.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/layout-land/dialog_add_account.xml">
+        <config>
+          <state>Landscape</state>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/layout-sw600dp/dialog_add_account.xml">
+        <config>
+          <state>Portrait</state>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
       <layout url="file://$PROJECT_DIR$/app/src/main/res/layout/activity_main.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/layout/activity_settings.xml">
         <config>
           <theme>@style/Theme.GameAuto</theme>
         </config>
@@ -15,7 +122,22 @@
           <theme>@style/Theme.GameAuto</theme>
         </config>
       </layout>
-      <layout url="file://$PROJECT_DIR$/app/src/main/res/layout/dialog_edit_account.xml">
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/menu/menu_log.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/menu/menu_main.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml">
+        <config>
+          <theme>@style/Theme.GameAuto</theme>
+        </config>
+      </layout>
+      <layout url="file://$PROJECT_DIR$/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml">
         <config>
           <theme>@style/Theme.GameAuto</theme>
         </config>
@@ -26,29 +148,62 @@
     <option name="autoReloadType" value="NONE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="505d32c8-9962-4070-8e18-c212d10ebe80" name="Changes" comment="更换opencv识别方式">
-      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/conquest_page/muscle.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/home_page/conquest.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/home_page/legion.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/app/src/main/assets/tessdata/chi_sim.traineddata" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/ConquestPage.kt" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/utils/OcrHelper.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.gradle/8.13/checksums/checksums.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/checksums/checksums.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.gradle/8.13/checksums/md5-checksums.bin" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/checksums/md5-checksums.bin" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.gradle/8.13/checksums/sha1-checksums.bin" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/checksums/sha1-checksums.bin" afterDir="false" />
+    <list default="true" id="505d32c8-9962-4070-8e18-c212d10ebe80" name="Changes" comment="集成OCR文字识别">
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/BasePage/Close.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/BasePage/back.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/BasePage/confirm.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/BasePage/yes.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/LegionPage/Challenge.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/LegionPage/Raid.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/LegionPage/alliance.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/LegionPage/clickSacrifice.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/LegionPage/legion.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/LegionPage/sacrifice.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/OutDoorPage/Copy.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/OutDoorPage/Jingzhou.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/OutDoorPage/chibi.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/conquest_page/claimRevenue.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/conquest_page/freeSweep.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/conquest_page/revenue.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/conquest_page/sweepDoor.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/conquest_page/syceeSweep.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/conquest_page/upgrade.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/home_page/FreeTax.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/home_page/Support.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/home_page/outDoor.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/home_page/tax.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/assets/templates/home_page/towerDoor.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/LegionPage.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/OutDoorPage.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/SupportPage.kt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_floating.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/drawable/ic_launcher_foreground.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/layout-land/dialog_add_account.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/layout-sw600dp/dialog_add_account.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/mipmap-hdpi/ic_floating.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/mipmap-mdpi/ic_floating.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/mipmap-xhdpi/ic_floating.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/mipmap-xxhdpi/ic_floating.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/src/main/res/mipmap-xxxhdpi/ic_floating.png" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/8.13/executionHistory/executionHistory.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/executionHistory/executionHistory.lock" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/8.13/fileHashes/fileHashes.bin" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/fileHashes/fileHashes.bin" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/8.13/fileHashes/fileHashes.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/fileHashes/fileHashes.lock" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/8.13/fileHashes/resourceHashesCache.bin" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/8.13/fileHashes/resourceHashesCache.bin" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.gradle/buildOutputCleanup/buildOutputCleanup.lock" beforeDir="false" afterPath="$PROJECT_DIR$/.gradle/buildOutputCleanup/buildOutputCleanup.lock" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/app/build.gradle.kts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/MainActivity.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/MainActivity.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/assets/templates/battle_page/confirm.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/assets/templates/login_page/run_game.png" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/assets/templates/login_page/run_game.png" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/BasePage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/BasePage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/BattlePage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/BattlePage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/ConquestPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/ConquestPage.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/HomePage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/HomePage.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/VipPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/VipPage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/LoginPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/LoginPage.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/TowerPage.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/pages/TowerPage.kt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/src/main/java/com/gameauto/scripts/DailyTasksScript.kt" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/java/com/gameauto/scripts/DailyTasksScript.kt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/settings.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/settings.gradle.kts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/res/drawable/ic_floating.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/res/drawable/ic_launcher_foreground.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/src/main/res/layout/dialog_add_account.xml" beforeDir="false" afterPath="$PROJECT_DIR$/app/src/main/res/layout/dialog_add_account.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/build/reports/problems/problems-report.html" beforeDir="false" afterPath="$PROJECT_DIR$/build/reports/problems/problems-report.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -58,7 +213,7 @@
   <component name="ClangdSettings">
     <option name="formatViaClangd" value="false" />
   </component>
-  <component name="ExecutionTargetManager" SELECTED_TARGET="device_and_snapshot_combo_box_target[Default::serial=127.0.0.1:5557;connection=999a5ed1]" />
+  <component name="ExecutionTargetManager" SELECTED_TARGET="device_and_snapshot_combo_box_target[Default::serial=127.0.0.1:5557;connection=03664f59]" />
   <component name="ExternalProjectsData">
     <projectState path="$PROJECT_DIR$">
       <ProjectState />
@@ -115,37 +270,40 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Android App.app.executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.cidr.known.project.marker": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.readMode.enableVisualFormatting": "true",
-    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "cf.first.check.clang-format": "false",
-    "cidr.known.project.marker": "true",
-    "com.google.services.firebase.aqiPopupShown": "true",
-    "git-widget-placeholder": "master",
-    "ignore.virus.scanning.warn.message": "true",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "E:/projects/sgmjl/android-project/app/src/main/assets/templates/home_page",
-    "project.structure.last.edited": "Modules",
-    "project.structure.proportion": "0.17",
-    "project.structure.side.proportion": "0.2",
-    "run.code.analysis.last.selected.profile": "pProject Default",
-    "settings.editor.selected.configurable": "vcs.Git"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Android App.app.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;com.google.services.firebase.aqiPopupShown&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;E:/projects/sgmjl/android-project/app/src/main/res/layout&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;Modules&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.17&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.2&quot;,
+    &quot;run.code.analysis.last.selected.profile&quot;: &quot;pProject Default&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;vcs.Git&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="E:\projects\sgmjl\android-project\app\src\main\res\layout" />
+      <recent name="E:\projects\sgmjl\android-project\app\src\main" />
+      <recent name="E:\projects\sgmjl\android-project\app\src\main\res\drawable" />
       <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\home_page" />
       <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\tessdata" />
-      <recent name="E:\projects\sgmjl\android-project\app\src\main\jniLibs" />
-      <recent name="E:\projects\sgmjl\android-project\app" />
-      <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\tower_page" />
+    </key>
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="E:\projects\sgmjl\android-project\app\src\main\assets\templates\BasePage" />
     </key>
     <key name="CopyKotlinDeclarationDialog.RECENTS_KEY">
       <recent name="com.gameauto.pages" />
@@ -324,7 +482,15 @@
       <option name="project" value="LOCAL" />
       <updated>1784817585691</updated>
     </task>
-    <option name="localTasksCounter" value="13" />
+    <task id="LOCAL-00013" summary="集成OCR文字识别">
+      <option name="closed" value="true" />
+      <created>1785001888028</created>
+      <option name="number" value="00013" />
+      <option name="presentableId" value="LOCAL-00013" />
+      <option name="project" value="LOCAL" />
+      <updated>1785001888028</updated>
+    </task>
+    <option name="localTasksCounter" value="14" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -345,19 +511,20 @@
     <MESSAGE value="已完善：&#10;试炼塔&#10;商铺&#10;将军府&#10;好友赠送、切磋&#10;发起军团援助、聊天&#10;竞技场&#10;&#10;修复已知bug" />
     <MESSAGE value="已完善：&#10;试炼塔&#10;商铺&#10;将军府&#10;好友赠送、切磋&#10;发起军团援助、聊天&#10;竞技场" />
     <MESSAGE value="更换opencv识别方式" />
-    <option name="LAST_COMMIT_MESSAGE" value="更换opencv识别方式" />
+    <MESSAGE value="集成OCR文字识别" />
+    <option name="LAST_COMMIT_MESSAGE" value="集成OCR文字识别" />
   </component>
   <component name="play_dynamic_filters_status">
     <option name="appIdToCheckInfo">
       <map>
         <entry key="com.gameauto">
           <value>
-            <CheckInfo lastCheckTimestamp="1784724530736" />
+            <CheckInfo lastCheckTimestamp="1785008798119" />
           </value>
         </entry>
         <entry key="com.gameauto.test">
           <value>
-            <CheckInfo lastCheckTimestamp="1784724530736" />
+            <CheckInfo lastCheckTimestamp="1785008798119" />
           </value>
         </entry>
         <entry key="org.opencv.test">

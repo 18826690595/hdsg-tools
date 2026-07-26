@@ -29,7 +29,20 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
         private const val TEMPLATE_MUSCLE = "templates/conquest_page/muscle.png"
 
         // vip经验宝箱
-        private const val TEMPLATE_CHEST_BTN = "templates/conquest_page/chest.png"
+        private const val TEMPLATE_REVENUE = "templates/conquest_page/revenue.png"
+        // 升级弹窗
+        private const val TEMPLATE_UPGRADE = "templates/conquest_page/upgrade.png"
+        // 领取收益
+        private const val TEMPLATE_CLAIM_REVENUE = "templates/conquest_page/claimRevenue.png"
+        // 免费扫荡
+        private const val TEMPLATE_FREE_SWEEP = "templates/conquest_page/freeSweep.png"
+        // 扫荡入口
+        private const val TEMPLATE_SWEEP_DOOR = "templates/conquest_page/sweepDoor.png"
+        // 元宝扫荡
+        private const val TEMPLATE_SYCEE_SWEEP = "templates/conquest_page/syceeSweep.png"
+
+
+
 
         // ==================== 区域常量 ====================
 
@@ -51,11 +64,11 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
     }
 
     /**
-     * 判断是否在设置页面
+     * 判断是否在征战页页面
      */
     override suspend fun isCurrentPage(): Boolean {
-        return hasImageInRegion(
-            templateFileName = TEMPLATE_CHEST_BTN,
+        return hasImageOpencv(
+            templateFileName = TEMPLATE_REVENUE,
             threshold = 0.8f
         )
     }
@@ -63,7 +76,7 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
     /**
      * 等待设置页面加载
      */
-    suspend fun waitForPageLoad(timeout: Long = 5000L): Boolean {
+    suspend fun waitForPageLoad(timeout: Long = 3000L): Boolean {
         val startTime = System.currentTimeMillis()
         while (System.currentTimeMillis() - startTime < timeout) {
             if (isCurrentPage()) return true
@@ -104,9 +117,8 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
 
 
     /**
-     * 退出登录
+     * 任务派遣
      */
-    // SettingsPage.kt
     suspend fun doDispatch(): Boolean {
         Log.d(TAG, "任务派遣")
 
@@ -137,18 +149,54 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
         return false
     }
 
-    suspend fun tapClaimChest(): Boolean {
-        Log.d(TAG, "领取vip宝箱")
+    /**
+     * 征战挂机收益
+     */
+    suspend fun doRevenue(): Boolean {
+        Log.d(TAG, "征战收益")
+        if (!waitForPageLoad()) return false
 
-        // 点击宝箱按钮
-        tapPercent(0.92f, 0.23f)
-        delay(1000)
+        // 点击收益入口
+        val clickedRevenue = clickImageOpencv(
+            templateFileName = TEMPLATE_REVENUE,
+            region = ALL_REGION,
+            threshold = 0.8f
+        )
+        if (clickedRevenue) {
+            Log.d(TAG, "✅ 点击收益入口成功")
+            delay(1000)
 
-        // 点击领取按钮
-        tapPercent(0.5f, 0.55f)
-        delay(300)
-        Log.w(TAG, "领取vip奖励成功")
-        return true
+            // 领取收益
+            val clickedClaim = clickImageOpencv(
+                templateFileName = TEMPLATE_REVENUE,
+                region = ALL_REGION,
+                threshold = 0.8f
+            )
+
+
+
+        }
+        Log.w(TAG, "领取vip奖励失败")
+        return false
+    }
+
+    // 升级弹窗
+    suspend fun doPass(): Boolean {
+
+        // 点击关闭升级弹窗
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_UPGRADE,
+            region = ALL_REGION,
+            threshold = 0.8f
+        )
+        if (clicked) {
+            Log.d(TAG, "✅ 关闭升级弹窗成功")
+            delay(1000)
+            return true
+
+        }
+        Log.w(TAG, "未找到升级弹窗")
+        return false
     }
 
 
