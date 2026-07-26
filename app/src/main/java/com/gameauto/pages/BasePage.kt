@@ -1445,8 +1445,17 @@ abstract class BasePage(
 
         while (System.currentTimeMillis() - startTime < timeoutMs) {
             attempt++
-            val screenshot = captureScreen() ?: continue
-            val template = loadTemplate(templateFileName) ?: continue
+            val screenshot = captureScreen()
+            if (screenshot == null) {
+                delay(intervalMs)  // ✅ 失败时等待
+                continue
+            }
+            val template = loadTemplate(templateFileName)
+            if (template == null) {
+                screenshot.recycle()
+                delay(intervalMs)  // ✅ 失败时等待
+                continue
+            }
 
             try {
                 val match = ImageUtilsOpencv.findTemplate(screenshot, template, region, threshold)

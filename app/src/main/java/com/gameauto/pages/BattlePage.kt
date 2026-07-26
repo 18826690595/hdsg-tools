@@ -91,7 +91,7 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 点击出战成功")
-            delay(800)
+            delay(1000)
 
             // 点击跳过战斗
             val confirm = clickImageOpencv(
@@ -105,7 +105,7 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
                 // 点击确定退出战斗页面
                 if (goConfirm()) {
                     Log.d(TAG, "✅ 确定战斗结束")
-                    delay(1000)
+                    delay(1500)
                     return true
                 }
             }

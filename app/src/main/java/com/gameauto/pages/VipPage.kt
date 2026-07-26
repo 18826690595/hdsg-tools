@@ -93,7 +93,7 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
 
             if (confirm) {
                 Log.d(TAG, "✅ 领取vip奖励成功")
-                delay(300)
+                delay(1000)
                 return true
             }
         }

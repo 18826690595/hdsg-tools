@@ -95,8 +95,6 @@ class RecruitPage(service: GameAccessibilityService) : BasePage(service) {
             Log.d(TAG, "✅ 勾选跳过动画")
             delay(300)
         }
-
-        // 点击免费招募
         val clickedNoFree = clickImageOpencv(
             templateFileName = TEMPLATE_NO_FREE,
             region = SKIP_REGION,
@@ -104,7 +102,7 @@ class RecruitPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clickedNoFree) {
             Log.d(TAG, "✅ 免费招募")
-            delay(300)
+            delay(1000)
 
             // 招募成功后点击确定，加长巡检时间，防止卡死招募成功页面
             val clickedConfirm = clickImageOpencv(
@@ -115,7 +113,7 @@ class RecruitPage(service: GameAccessibilityService) : BasePage(service) {
             )
             if (clickedConfirm) {
                 Log.d(TAG, "✅ 点击确定")
-                delay(300)
+                delay(1000)
                 return true
             }
         }

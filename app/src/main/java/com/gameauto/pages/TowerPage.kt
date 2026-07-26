@@ -81,7 +81,7 @@ class TowerPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun doFight(): BattlePage? {
         Log.d(TAG, "挑战")
-        delay(500)
+        delay(1000)
         // 点击挑战按钮
         val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_ATTACK,
@@ -90,7 +90,7 @@ class TowerPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 点击出战成功")
-            delay(500)
+            delay(1000)
             return BattlePage(service)
         }
         Log.w(TAG, "❌ 点击出战按钮失败")
@@ -120,10 +120,10 @@ class TowerPage(service: GameAccessibilityService) : BasePage(service) {
             if (clickedClaim) {
                 Log.d(TAG, "✅ 试炼塔奖励领取成功")
                 delay(1000)
-                tapPercent(0.4f, 0.95f)
-                delay(500)
-                return true
             }
+            tapPercent(0.4f, 0.95f)
+            delay(500)
+            return true
 
         }
         Log.w(TAG, "❌ 试炼塔奖励领取失败")

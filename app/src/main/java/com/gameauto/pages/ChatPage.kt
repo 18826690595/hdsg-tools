@@ -276,7 +276,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                     TAG,
                     "✅ 通过图像识别点击求助按钮（耗时 ${System.currentTimeMillis() - startTime}ms）"
                 )
-                delay(300)
+                delay(1000)
 
                 // 选择魏国碎片
                 clickImageOpencv(
@@ -284,12 +284,16 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                     region = SELECTOR_REGION,
                     threshold = 0.4f
                 )
+                delay(1000)
+
                 // 选择元宝
                 clickImageOpencv(
                     templateFileName = TEMPLATE_INGOTS,
                     region = SELECTOR_REGION,
                     threshold = 0.8f
                 )
+                delay(1000)
+
                 // 点击确定
                 val clAid = clickImageOpencv(
                     templateFileName = TEMPLATE_YES_AID,
@@ -298,7 +302,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                 )
                 if (clAid){
                     Log.d(TAG, "求助提交成功")
-                    delay(300)
+                    delay(1000)
                     return true
                 }
 

@@ -412,21 +412,6 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         return null
     }
 
-    /**
-     * 进入副本页面
-     */
-    suspend fun enterDungeon(): DungeonPage {
-        Log.d(TAG, "进入副本页面")
-
-        if (!goHomeFast()) {
-            Log.w(TAG, "无法回到首页，进入副本可能失败")
-        }
-
-
-        delay(1000)
-        return DungeonPage(service, this)
-    }
-
 
 
     /**
@@ -681,7 +666,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
         if (clickButtonIcon) {
             Log.d(TAG, "✅ 通过图像识别点击野外入口")
-            delay(1000)
+            delay(2000)
             return OutDoorPage(service)
         }
 

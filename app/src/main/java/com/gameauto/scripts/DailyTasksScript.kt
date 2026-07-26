@@ -1,4 +1,5 @@
 package com.gameauto.scripts
+import com.gameauto.pages.BasePage
 import com.gameauto.pages.BattlePage
 import com.gameauto.pages.HomePage
 import com.gameauto.pages.LegionPage
@@ -60,10 +61,11 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 "shop_1" -> runStoreTask()
                 "recruit_1" -> runRecruitTask()
                 "explore" -> runExploreTask(3)
-                "trials" -> runDungeonTask("trial_tower", 3)
+                "trials_3" -> runDungeonTask("trial_tower", 3)
                 "legion_copy" -> runDungeonTask("legion_copy", 2)
                 "guard_jingzhou" -> runDungeonTask("guard_jingzhou", 1)
                 "yunmeng" -> runDungeonTask("yunmeng", 2)
+                "Vientiane_1" -> runDungeonTask("Vientiane", 1)
                 "chat" -> runChatTask()
                 "friend_gift" -> runFriendGiftTask()
                 "friendship_5" -> runFriendGiftTask()
@@ -195,7 +197,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 service.log("❌ 进入vip页面失败")
                 return false
             }
-            val success = vipPage.tapClaimChest()
+            val success = vipPage.claimChest()
             service.log("领取VIP奖励成功")
             success
         } catch (e: Exception) {
@@ -297,15 +299,19 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
     private suspend fun runDungeonTask(dungeonType: String, count: Int): Boolean {
         return try {
             homePage.goHome()
-            val dungeonPage = homePage.enterDungeon()
-            val entered = dungeonPage.enterDungeon(dungeonType)
-            if (!entered) {
-                service.log("进入副本失败: $dungeonType")
-                dungeonPage.backToHome()
+            val outDoorPage = homePage.enterOutdoor()
+            if (outDoorPage == null){
+                service.log("❌ 进入野外页面失败")
                 return false
             }
-            val success = dungeonPage.doChallenge(count)
-            dungeonPage.backToHome()
+            outDoorPage.goSwipeBy()
+            val vientianePage = outDoorPage.goVientiane()
+            if (vientianePage == null) {
+                service.log("进入副本失败: $dungeonType")
+                return false
+            }
+            val success = vientianePage.goSacrifice()
+            outDoorPage.backOutDoor()
             success
         } catch (e: Exception) {
             service.log("副本挑战失败: $dungeonType, ${e.message}")

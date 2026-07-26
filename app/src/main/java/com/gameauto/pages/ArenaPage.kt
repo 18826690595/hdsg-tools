@@ -92,18 +92,18 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clickedNoFree) {
             Log.d(TAG, "✅ 挑战对手")
-            delay(300)
+            delay(1000)
 
             // 点击对手挑战按钮
             val clickedConfirm = clickImageOpencv(
                 templateFileName = TEMPLATE_CONFIRM,
-                region = END_REGION,
+                region = null,
                 timeoutMs = 12000,
                 threshold = 0.8f
             )
             if (clickedConfirm) {
                 Log.d(TAG, "✅ 点击确定")
-                delay(1000)
+                delay(1500)
                 return true
             }
         }

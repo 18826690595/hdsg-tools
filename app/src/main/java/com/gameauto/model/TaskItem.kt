@@ -74,7 +74,7 @@ object DailyTasks {
         TaskItem("explore_3", "快速探索3次", TaskCategory.DAILY, false, "", 6, 3),
         TaskItem("hang_profit", "领取挂机收益1次", TaskCategory.DAILY, false, "", 7, 1),
         TaskItem("travel_3", "接取游历任务3次", TaskCategory.DAILY, false, "", 8, 3),
-        TaskItem("trial副本_3", "试炼副本挑战3次", TaskCategory.DAILY, false, "", 9, 3),
+        TaskItem("trials_3", "试炼副本挑战3次", TaskCategory.DAILY, false, "", 9, 3),
         TaskItem("friendship_5", "赠送友情点5次", TaskCategory.DAILY, false, "", 10, 5),
         TaskItem("pk_1", "与玩家切磋1次", TaskCategory.DAILY, false, "", 11, 1),
         TaskItem("guild_help_1", "发起军团援助1次", TaskCategory.DAILY, false, "", 12, 1),
@@ -94,7 +94,8 @@ object DailyTasks {
         // 周礼包（周一、三、六执行）
         TaskItem("weekly_gift", "领取每周礼包", TaskCategory.DAILY, false, "周一、三、六执行", 26, 0, listOf(1, 3, 6)),
         TaskItem("vip_reward", "领取VIP奖励", TaskCategory.DAILY, false, "", 27),
-        TaskItem("free_tax", "领取免费税收", TaskCategory.DAILY, false, "", 28)
+        TaskItem("free_tax", "领取免费税收", TaskCategory.DAILY, false, "", 28),
+        TaskItem("Vientiane_1", "领取万象奖励", TaskCategory.DAILY, false, "", 9, 3)
     )
     
     fun getTaskById(id: String): TaskItem? = ALL_TASKS.find { it.id == id }
