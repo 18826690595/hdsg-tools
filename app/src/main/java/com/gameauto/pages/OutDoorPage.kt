@@ -100,7 +100,7 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
         Log.d(TAG, "进入副本页。。。")
         delay(500)
 
-        // 点击切换账号按钮
+        // 点击进入副本
         val confirm = clickImageOpencv(
             templateFileName = TEMPLATE_COPY,
             region = null,
@@ -334,7 +334,7 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 成功 进入攻城略地")
-            delay(1000)
+            delay(1500)
             return SiegePage(service)
         }
 
@@ -359,7 +359,7 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 成功 进入万象古镜")
-            delay(1000)
+            delay(1500)
             return VientianePage(service)
         }
 
@@ -368,26 +368,7 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
     }
 
 
-    /**
-     * 进入滑动到底部
-     */
-    suspend fun goSwipeBy(): Boolean {
-        swipeBy(x = 360, y = 1080, deltaX = 1, deltaY = -800, duration = 300)
-        delay(1000)
-        return true
-    }
 
-
-
-
-    /**
-     * 进入万象古镜
-     */
-    suspend fun backOutDoor(): Boolean {
-        goOpencvBack()
-        delay(10000)
-        return true
-    }
 
 
 

@@ -32,6 +32,9 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         // 军团入口
         const val HOME_PAGE_LEGION = "templates/home_page/legion.png"
 
+        // 任务入口
+        const val HOME_TASK_DOOR = "templates/home_page/TaskDoor.png"
+
         // 神魔入口
         const val HOME_PAGE_DEMON = "templates/home_page/demon.png"
 
@@ -47,6 +50,12 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         const val HOME_FREE_TAX = "templates/home_page/FreeTax.png"
         // 试炼塔
         const val HOME_TOWER_DOOR = "templates/home_page/towerDoor.png"
+        // 商店入口
+        const val HOME_STORE = "templates/home_page/Store.png"
+        // 将军府入口
+        const val HOME_GENERAL = "templates/home_page/general.png"
+        // 天降鸿运
+        const val HOME_FORTUNE_EVENT = "templates/home_page/FortuneEvent.png"
 
 
         // 活动区域
@@ -202,10 +211,6 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             Log.d(TAG, "尝试返回首页，第 ${retryCount + 1} 次")
             var i = 0
             while (i < 3){
-                if (retryCount < 2){
-                    tapPercent(0.015f, 0.96f)
-                }
-
                 tapPercent(0.05f, 0.97f)
                 delay(500)
                 i++
@@ -241,7 +246,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
         // 持续检测弹窗 10 秒
         Log.d(TAG, "检测弹窗（持续 10 秒）...")
-        closePopup(timeout = 10000L)
+        closePopup(timeout = 3000L)
 
         return true
     }
@@ -370,6 +375,12 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         return popup1Closed
     }
 
+
+    suspend fun goBackHome(): Boolean {
+        return goOpencvBack()
+    }
+
+
     // ==================== 页面入口方法 ====================
 
     /**
@@ -411,6 +422,8 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         delay(300)
         return null
     }
+
+
 
 
 
@@ -533,10 +546,19 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
         delay(500)
 
-        tapPercent(0.7f, 0.60f)
-        Log.d(TAG, "点击商店入口")
-        delay(500)
-        return StorePage(service)
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_STORE,
+            region = null,
+            threshold = 0.8f
+        )
+        if (clickButtonIcon) {
+            Log.d(TAG, "点击商店入口")
+            delay(1000)
+            return StorePage(service)
+        }
+        return null
+
+
     }
 
     // 将军府入口
@@ -554,15 +576,45 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
 
         //点击将军府
-        tapPercent(0.33f, 0.50f)
-        Log.d(TAG, "点击将军府入口")
-        delay(500)
-        return RecruitPage(service)
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_GENERAL,
+            region = null,
+            threshold = 0.8f
+        )
+        if (clickButtonIcon) {
+            Log.d(TAG, "点击 将军府入口")
+            delay(1000)
+            return RecruitPage(service)
+        }
+        return null
+    }
+
+    // 任务入口
+    suspend fun enterTaskDoor(): TaskPage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "任务入口")
+            return null
+        }
+        delay(300)
+
+        // 识别点击任务入口
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_TASK_DOOR,
+            region = null,
+            threshold = 0.8f
+        )
+
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击任务入口")
+            delay(1000)
+            return TaskPage(service)
+        }
+        return null
     }
 
 
     // 神魔活动入口
-    suspend fun enterDemonActivity(): ActivityPage? {
+    suspend fun enterDemonActivity(): ShenmoPage? {
         if (!goHomeFast()) {
             Log.w(TAG, "无法回到首页")
             return null
@@ -579,24 +631,34 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         if (clickButtonIcon) {
             Log.d(TAG, "✅ 通过图像识别点击神魔活动入口")
             delay(1000)
-//            return ActivityPage(service)
+            return ShenmoPage(service)
         }
-        // 识别点击军团
-        val testtt = waitForTextOpencv(
-            targetText = "礼",
-            region = TEST_REGION,
-        )
-
-        if (testtt) {
-            Log.d(TAG, "✅ 找到文字“礼包”")
-            delay(1000)
-//            return ActivityPage(service)
-        }
-
         return null
     }
 
 
+    // 天降鸿运活动入口
+    suspend fun enterFortuneEvent(): FortuneEventPage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "天降鸿运活动入口")
+            return null
+        }
+        delay(300)
+
+        // 识别点击军团
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_FORTUNE_EVENT,
+            region = DEMON_REGION,
+            threshold = 0.8f
+        )
+
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击天降鸿运活动入口")
+            delay(1500)
+            return FortuneEventPage(service)
+        }
+        return null
+    }
 
 
     // 征战入口
@@ -651,10 +713,6 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 野外入口
     suspend fun enterOutdoor(): OutDoorPage? {
-        if (!goHomeFast()) {
-            Log.w(TAG, "无法回到首页")
-            return null
-        }
         delay(300)
 
         // 识别点击野外

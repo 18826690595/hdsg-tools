@@ -22,11 +22,14 @@ class SupportPage(service: GameAccessibilityService) : BasePage(service) {
 
 
 
-        private const val TAG = "SettingsPage"
+        private const val TAG = "SupportPage"
 
         // ==================== 模板常量 ====================
-        private const val TEMPLATE_PAGE_INDICATOR = "templates/settings/setting.png"
-        private const val TEMPLATE_LOGOUT_BTN = "templates/settings/logout_btn.png"
+        // 红颜
+        private const val TEMPLATE_PAGE_BEAUTY = "templates/SupportPage/Beauty.png"
+        // 神兽
+        private const val TEMPLATE_MYTHICAL = "templates/SupportPage/Mythical.png"
+
 
         // ==================== 区域常量 ====================
 
@@ -50,7 +53,7 @@ class SupportPage(service: GameAccessibilityService) : BasePage(service) {
      */
     override suspend fun isCurrentPage(): Boolean {
         return hasImageInRegion(
-            templateFileName = TEMPLATE_PAGE_INDICATOR,
+            templateFileName = TEMPLATE_PAGE_BEAUTY,
             threshold = 0.8f
         ) || findNodeByText("设置") != null
     }
@@ -71,36 +74,50 @@ class SupportPage(service: GameAccessibilityService) : BasePage(service) {
 
 
     /**
-     * 退出登录
+     * 红颜
      */
-    // SettingsPage.kt
-    suspend fun logout(): Boolean {
-        Log.d(TAG, "退出登录")
+    suspend fun goVisitPark(): VisitParkPage? {
+        Log.d(TAG, "红颜")
         delay(500)
 
-        // 点击设置按钮
+        // 点击红颜
         val clicked = clickImageOpencv(
-            templateFileName = TEMPLATE_PAGE_INDICATOR,
-            region = INDICATOR_REGION,
+            templateFileName = TEMPLATE_PAGE_BEAUTY,
+            region = null,
             threshold = 0.8f
         )
-        delay(1000)
-
-        // 点击切换账号按钮
-        val confirm = clickImageOpencv(
-            templateFileName = TEMPLATE_LOGOUT_BTN,
-            region = LOGOUT_REGION,
-            threshold = 0.8f
-        )
-
-        if (confirm) {
-            Log.d(TAG, "✅ 退出登录成功")
+        if (clicked) {
+            Log.d(TAG, "✅ 进入红颜页面 成功")
             delay(1000)
-            return true
+            return VisitParkPage(service)
         }
 
-        Log.w(TAG, "退出登录失败")
-        return false
+        Log.w(TAG, "进入红颜页面 失败")
+        return null
+    }
+
+
+    /**
+     * 神兽
+     */
+    suspend fun goMythical(): MythicalPage? {
+        Log.d(TAG, "神兽")
+        delay(500)
+
+        // 点击神兽
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_MYTHICAL,
+            region = null,
+            threshold = 0.8f
+        )
+        if (clicked) {
+            Log.d(TAG, "✅ 进入神兽页面 成功")
+            delay(1000)
+            return MythicalPage(service)
+        }
+
+        Log.w(TAG, "进入神兽页面 失败")
+        return null
     }
 
 

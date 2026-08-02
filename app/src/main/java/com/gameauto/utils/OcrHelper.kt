@@ -19,20 +19,24 @@ object OcrHelper {
             try {
                 val tessDataPath = copyTessData(context)
                 val api = TessBaseAPI()
-                // 确保 init 在 try 块内
-                val success = try {
+                // 先初始化
+                val initSuccess = try {
                     api.init(tessDataPath, "chi_sim")
+
                 } catch (e: Exception) {
                     Log.e(TAG, "init exception", e)
                     false
                 }
-                if (success) {
+                if (initSuccess) {
+                    api.setVariable("tessedit_char_whitelist", "0123456789/")  // 数字白名单
+                    api.setVariable("tessedit_pageseg_mode", "6")  // PSM_SINGLE_BLOCK：把图片当一整块文字识别
+                    api.setVariable("textord_min_linesize", "0.5")  // 提高小文字识别
+                    api.setVariable("textord_old_xheight", "1.0")
                     tessApi = api
                     isInitialized = true
                     Log.d(TAG, "✅ Tesseract 初始化成功")
                 } else {
                     Log.e(TAG, "❌ Tesseract init 失败")
-                    // 必须 end，否则会泄漏
                     api.recycle()
                 }
             } catch (e: UnsatisfiedLinkError) {

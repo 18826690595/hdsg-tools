@@ -6,13 +6,17 @@ import com.gameauto.service.GameAccessibilityService
 /**
  * 活动奖励页面对象
  */
-class ActivityPage(
-    service: GameAccessibilityService,
-    private val homePage: HomePage
-) : BasePage(service) {
+class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
 
     companion object {
         const val TAG = "ActivityPage"
+
+
+
+        // 切换到傲世神魔
+        private const val TEMPLATE_SHEN_MO = "templates/ShenmoPage/Shenmo.png"
+
+
 
         // 活动类型枚举
         enum class ActivityType(
@@ -197,7 +201,6 @@ class ActivityPage(
             maxRetries = 3,
             recoveryAction = {
                 Log.d(TAG, "执行恢复操作：返回首页 → 重新进入活动")
-                homePage.goHome()
                 delay(500)
 //                homePage.enterActivity()
                 delay(500)
@@ -248,20 +251,7 @@ class ActivityPage(
         }
     }
 
-    /**
-     * 返回首页
-     */
-    suspend fun backToHome(): HomePage {
-        Log.d(TAG, "返回首页")
-        
-        closePage()
-        closePage()
-        
-        delay(1000)
-        homePage.goHome()
-        
-        return homePage
-    }
+
 
     private suspend fun closePage() {
         val closeBtn = findNodeByText("关闭") ?: findNodeByText("确定")
@@ -282,4 +272,31 @@ class ActivityPage(
         val calendar = java.util.Calendar.getInstance()
         return calendar.get(java.util.Calendar.DAY_OF_WEEK)
     }
+
+
+
+
+    /**
+     * 切换到傲世神魔
+     */
+    suspend fun goShenMo(): Boolean {
+        Log.d(TAG, "切换到傲世神魔")
+
+        // 点击傲世神魔
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_SHEN_MO,
+            region = null,
+            threshold = 0.9f
+        )
+        if (clicked) {
+            Log.d(TAG, "✅ 切换到傲世神魔 成功")
+            delay(1000)
+            return true
+        }
+        Log.w(TAG, "切换到傲世神魔 失败")
+        return false
+    }
+
+
+
 }

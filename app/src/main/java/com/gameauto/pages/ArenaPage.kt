@@ -92,7 +92,8 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clickedNoFree) {
             Log.d(TAG, "✅ 挑战对手")
-            delay(1000)
+            delay(2500)
+
 
             // 点击对手挑战按钮
             val clickedConfirm = clickImageOpencv(

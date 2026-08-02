@@ -2,6 +2,8 @@ package com.gameauto.scripts
 
 import com.gameauto.pages.HomePage
 import com.gameauto.pages.ActivityPage
+import com.gameauto.pages.BoGuPage
+import com.gameauto.pages.ShenmoPage
 import com.gameauto.service.GameAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,6 +24,8 @@ import kotlinx.coroutines.withContext
 class ActivityScript(private val service: GameAccessibilityService) {
     
     private val homePage = HomePage(service)
+
+
     
     /**
      * 执行活动奖励列表
@@ -52,13 +56,13 @@ class ActivityScript(private val service: GameAccessibilityService) {
         return withContext(Dispatchers.IO) {
             try {
                 when (activityId) {
-//                    "hongyun" -> runHongyunActivity(options)
+                    "hongyun" -> runFortuneEvent(options)
 //                    "dihun_dizun" -> runDihunDizunActivity(options)
 //                    "huangbang" -> runHuangbangActivity(options)
                     "shenmo" -> runShenmoActivity(options)
 //                    "zhulu" -> runZhuluActivity(options)
-//                    "bogu" -> runBoguActivity(options)
-//                    "shenshou" -> runShenshouActivity(options)
+                    "bogu" -> runBoguActivity(options)
+                    "shenshou" -> runShenshouActivity(options)
 //                    "shengling" -> runShenglingActivity(options)
 //                    "libinmoma" -> runLibinmomaActivity(options)
 //                    "jingzhentu" -> runJingzhentuActivity(options)
@@ -78,22 +82,42 @@ class ActivityScript(private val service: GameAccessibilityService) {
     }
     
     // ==================== 具体活动方法 ====================
-    
-//    /**
-//     * 天降鸿运活动
-//     */
-//    private suspend fun runHongyunActivity(options: List<String>): Boolean {
-//        return try {
-//            homePage.goHome()
-//            val activityPage = homePage.enterActivity()
-//            val success = activityPage.doActivityReward("hongyun", options)
-//            activityPage.backToHome()
-//            success
-//        } catch (e: Exception) {
-//            service.log("天降鸿运失败: ${e.message}")
-//            false
-//        }
-//    }
+
+    /**
+     * 天降鸿运活动
+     */
+    private suspend fun runFortuneEvent(options: List<String>): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val fortuneEventPage = homePage.enterFortuneEvent()
+            if (fortuneEventPage == null){
+                service.log("进入天降鸿运活动页面失败")
+                return false
+            }
+            // 活动购买操作
+
+            if (!fortuneEventPage.getGift()){
+                return false
+            }
+
+
+            if (fortuneEventPage.getFree()){
+                fortuneEventPage.goAcquire()
+            }
+
+            if (fortuneEventPage.goSyceeBuy()){
+                fortuneEventPage.goYes()
+                fortuneEventPage.goAcquire()
+
+            }
+
+
+            true
+        } catch (e: Exception) {
+            service.log("傲世神魔失败: ${e.message}")
+            false
+        }
+    }
 //
 //    /**
 //     * 帝魂帝尊活动
@@ -132,11 +156,38 @@ class ActivityScript(private val service: GameAccessibilityService) {
      */
     private suspend fun runShenmoActivity(options: List<String>): Boolean {
         return try {
-            homePage.goHome()
-            val activityPage = homePage.enterDemonActivity()
-//            val success = activityPage.doActivityReward("shenmo", options)
-//            activityPage.backToHome()
-//            success
+            homePage.goHomeFast()
+            val shenmoPage = homePage.enterDemonActivity()
+            if (shenmoPage == null){
+                service.log("进入傲世神魔页面失败")
+                return false
+            }
+            // 活动购买操作
+            for (index in 0 until 2){
+                // 第二次切换到傲世神魔页
+                if (index == 1){
+                    shenmoPage.goShenMo()
+                }
+
+                if (!shenmoPage.getGift()){
+                    return false
+                }
+
+
+                if (shenmoPage.getFree()){
+                    shenmoPage.goAcquire()
+                }
+
+                if (shenmoPage.getSycee()){
+                    shenmoPage.goAcquire()
+
+                }
+                shenmoPage.goCloseBuy()
+
+
+
+            }
+
             true
         } catch (e: Exception) {
             service.log("傲世神魔失败: ${e.message}")
@@ -160,38 +211,90 @@ class ActivityScript(private val service: GameAccessibilityService) {
 //        }
 //    }
 //
-//    /**
-//     * 博古通今活动
-//     */
-//    private suspend fun runBoguActivity(options: List<String>): Boolean {
-//        return try {
-//            homePage.goHome()
-//            val activityPage = homePage.enterDemonActivity()
-//            val success = activityPage.doActivityReward("bogu", options)
-//            activityPage.backToHome()
-//            success
-//        } catch (e: Exception) {
-//            service.log("博古通今失败: ${e.message}")
-//            false
-//        }
-//    }
-//
-//    /**
-//     * 神兽降世活动
-//     */
-//    private suspend fun runShenshouActivity(options: List<String>): Boolean {
-//        return try {
-//            homePage.goHome()
-//            val activityPage = homePage.enterActivity()
-//            val success = activityPage.doActivityReward("shenshou", options)
-//            activityPage.backToHome()
-//            success
-//        } catch (e: Exception) {
-//            service.log("神兽降世失败: ${e.message}")
-//            false
-//        }
-//    }
-//
+    /**
+     * 博古通今活动
+     */
+    private suspend fun runBoguActivity(options: List<String>): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val outdoorPage = homePage.enterOutdoor()
+            if (outdoorPage == null){
+                service.log("进入野外失败: ${outdoorPage}")
+                return false
+            }
+            // 滑动到底部
+            outdoorPage.gobottom()
+            // 进入博古通今
+            val boGuPage = outdoorPage.goBoGu()
+            if (boGuPage == null){
+                service.log("进入博古通今失败: ${outdoorPage}")
+                return false
+            }
+            // 进入寻经问道
+            boGuPage.goReason()
+
+            // 购买礼包操作
+            if (!boGuPage.getGift()){
+                return false
+            }
+
+
+            if (boGuPage.getFree()){
+                boGuPage.goAcquire()
+            }
+
+            if (boGuPage.getSycee()){
+                boGuPage.goAcquire()
+
+            }
+
+
+            true
+        } catch (e: Exception) {
+            service.log("博古通今失败: ${e.message}")
+            false
+        }
+    }
+
+    /**
+     * 神兽降世活动
+     */
+    private suspend fun runShenshouActivity(options: List<String>): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val supportPage = homePage.enterSupport()
+            if (supportPage == null){
+                service.log("❌ 进入助战页面失败")
+                return false
+            }
+            supportPage.gotop()
+            val mythicalPage = supportPage.goMythical()
+            if (mythicalPage == null) {
+                service.log("进入红颜游园页面失败: ")
+                return false
+            }
+            mythicalPage.goDivineBeastArrival()
+            // 购买礼包操作
+            if (!mythicalPage.getGift()){
+                return false
+            }
+
+
+            if (mythicalPage.getFree()){
+                mythicalPage.goAcquire()
+            }
+
+            if (mythicalPage.getSycee()){
+                mythicalPage.goAcquire()
+
+            }
+            true
+        } catch (e: Exception) {
+            service.log("神兽降世失败: ${e.message}")
+            false
+        }
+    }
+
 //    /**
 //     * 圣灵神殿活动
 //     */
@@ -255,20 +358,8 @@ class ActivityScript(private val service: GameAccessibilityService) {
 //            false
 //        }
 //    }
-//
-//    /**
-//     * 联盟副本活动
-//     */
-//    private suspend fun runLianmengActivity(options: List<String>): Boolean {
-//        return try {
-//            homePage.goHome()
-//            val activityPage = homePage.enterActivity()
-//            val success = activityPage.doActivityReward("lianmeng", options)
-//            activityPage.backToHome()
-//            success
-//        } catch (e: Exception) {
-//            service.log("联盟副本失败: ${e.message}")
-//            false
-//        }
-//    }
+
+
+
+
 }

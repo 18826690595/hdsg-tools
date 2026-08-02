@@ -26,6 +26,9 @@
     <!-- 通知权限（Android 13+） -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- 屏幕录制/投射权限（Android 12+ 需要） -->
+    <uses-permission android:name="android.permission.MEDIA_PROJECTION" />
+
     <permission
         android:name="com.gameauto.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         android:protectionLevel="signature" />
@@ -43,7 +46,6 @@
         android:requestLegacyExternalStorage="true"
         android:roundIcon="@drawable/ic_launcher_foreground"
         android:supportsRtl="true"
-        android:testOnly="true"
         android:theme="@style/Theme.GameAuto" >
 
         <!-- 主界面 Activity -->

@@ -27,7 +27,9 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         // 登录页面模板图片
         const val LOGIN_PAGE_TEMPLATE = "templates/login_page/login_page.png"
         const val LOGIN_BUTTON_TEMPLATE = "templates/login_page/login_button.png"
+        // 进入游戏
         const val RUN_GAME_TEMPLATE = "templates/login_page/run_game.png"
+        const val GO_GAME_TEMPLATE = "templates/login_page/goGame.png"
 
         // 返回按钮模板-跳过绑定手机号
         const val BACK_TEMPLATE = "templates/login_page/back.png"
@@ -285,16 +287,33 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun clickLoginButton(): Boolean {
         Log.d(TAG, "点击登录按钮")
-        
+
         val btn = findLoginButton()
         if (btn != null) {
-            Log.d(TAG, "找到登录按钮")
-            return clickNodeSafe(btn)
+            Log.d(TAG, "找到登录按钮，尝试点击")
+            val clicked = clickNodeSafe(btn)
+            if (clicked) {
+                Log.d(TAG, "✅ XML 点击登录成功")
+                return true
+            } else {
+                Log.w(TAG, "XML 点击失败，尝试图像识别")
+            }
+        } else {
+            Log.w(TAG, "XML 未找到登录按钮，尝试图像识别")
         }
-        
+
         // 备用：图像识别
-        Log.w(TAG, "XML 未找到登录按钮，尝试图像识别")
-        return clickByTemplateFile(LOGIN_BUTTON_TEMPLATE, 0.8f)
+        val result = clickImageOpencv(
+            templateFileName = LOGIN_BUTTON_TEMPLATE,
+            threshold = 0.8f,
+            timeoutMs = 1000
+        )
+        if (result) {
+            Log.d(TAG, "✅ 图像识别点击登录成功")
+        } else {
+            Log.w(TAG, "❌ 图像识别点击登录失败")
+        }
+        return result
     }
 
 
@@ -390,19 +409,37 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         // 通过 BasePage.clickImage() 完成「区域截图 + 模板匹配 + 点击」
         // 搜索区域 (200, 880, 350x300) 是进入游戏按钮在屏幕上的大致位置
         // 区域搜索进入游戏按钮（200,880 起点，350x300 范围）
-        val clicked = clickImageOpencv(
+        clickImageOpencv(
             templateFileName = RUN_GAME_TEMPLATE,
+            region = null,
+            timeoutMs = 1000,
+            threshold = 0.9f
+        )
+
+
+
+        val clicked = clickImageOpencv(
+            templateFileName = GO_GAME_TEMPLATE,
             region = RUN_GAME_REGION,
-            timeoutMs = 10000,
+            timeoutMs = 1000,
             threshold = 0.9f
         )
         if (clicked){
-            Log.w(TAG, "点击游戏成功")
-        }else{
-            tapPercent(0.5f, 0.77f)
+            Log.w(TAG, "opencv点击进入游戏 成功")
+            return true
         }
-
-
+        val clickedOld = clickImageOld(
+            templateFileName = GO_GAME_TEMPLATE,
+            region = null,
+            timeoutMs = 1000,
+            threshold = 0.8f
+        )
+        if (clickedOld){
+            Log.w(TAG, "原生识别点击进入游戏成功")
+            return true
+        }
+        Log.w(TAG, "坐标点击进入游戏")
+        tapPercent(0.5f, 0.78f)
         return true
     }
 
@@ -466,10 +503,6 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
             delay(300)
             checkPrivacyPolicy()
             delay(300)
-            if (!clickLoginButton()) {
-                Log.e(TAG, "重试登录失败")
-                return false
-            }
         }
 
 
@@ -478,7 +511,6 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         service.sendStatusUpdate("步骤6/7: 跳过绑定手机号点击返回...")
         if (!clickfanhuiButton()) {
             Log.e(TAG, "点击跳过绑定手机号返回按钮失败，继续流程")
-//            return true
         }
 
 

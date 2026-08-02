@@ -1,8 +1,10 @@
 package com.gameauto.scripts
 import com.gameauto.pages.BasePage
 import com.gameauto.pages.BattlePage
+import com.gameauto.pages.ChiBiPage
 import com.gameauto.pages.HomePage
 import com.gameauto.pages.LegionPage
+import com.gameauto.pages.SiegePage
 import com.gameauto.service.GameAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -61,19 +63,23 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 "shop_1" -> runStoreTask()
                 "recruit_1" -> runRecruitTask()
                 "explore" -> runExploreTask(3)
-                "trials_3" -> runDungeonTask("trial_tower", 3)
-                "legion_copy" -> runDungeonTask("legion_copy", 2)
                 "guard_jingzhou" -> runDungeonTask("guard_jingzhou", 1)
                 "yunmeng" -> runDungeonTask("yunmeng", 2)
                 "Vientiane_1" -> runDungeonTask("Vientiane", 1)
                 "chat" -> runChatTask()
-                "friend_gift" -> runFriendGiftTask()
-                "friendship_5" -> runFriendGiftTask()
-                "legion_help_5" -> runLegionHelpTask()
-                "alliance_help_5" -> runAllianceHelpTask()
+                "friendship" -> runFriendGiftTask()
+                "allianceTask" -> runAllianceHelpTask()
                 "tower_3" -> runTowerTask(3)
                 "free_tax" -> runTax()
-                "guild_sacrifice_5" -> runLegionTask(2)
+                "legionTask" -> runLegionTask(2)
+                "levy_1" -> runLevyTask()
+                "bogu_1" -> runBoGuTask()
+                "chibi_1" -> runSweepingTask()
+                "dungeon" -> runDungeonTask()
+                "hulao" -> runHuLaoTask()
+                "sevenStars" -> runSevenStarsTask()
+                "VisitPark" -> runVisitParkTask()
+                "doneTask" -> runTestTask()
 
                 else -> {
                     service.log("未知任务ID: $taskId")
@@ -159,7 +165,17 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 service.log("❌ 进入vip页面失败")
                 return false
             }
+
+            // 领取挂机收益
+            ConquestPage.doRevenue()
+
+
+            // 任务派遣
             ConquestPage.doDispatch()
+            // 返回上一页
+            ConquestPage.goOpencvBack()
+
+
 
 
             true
@@ -291,33 +307,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
         }
     }
     
-    /**
-     * 副本挑战
-     * @param dungeonType 副本类型
-     * @param count 挑战次数
-     */
-    private suspend fun runDungeonTask(dungeonType: String, count: Int): Boolean {
-        return try {
-            homePage.goHome()
-            val outDoorPage = homePage.enterOutdoor()
-            if (outDoorPage == null){
-                service.log("❌ 进入野外页面失败")
-                return false
-            }
-            outDoorPage.goSwipeBy()
-            val vientianePage = outDoorPage.goVientiane()
-            if (vientianePage == null) {
-                service.log("进入副本失败: $dungeonType")
-                return false
-            }
-            val success = vientianePage.goSacrifice()
-            outDoorPage.backOutDoor()
-            success
-        } catch (e: Exception) {
-            service.log("副本挑战失败: $dungeonType, ${e.message}")
-            false
-        }
-    }
+
     
     /**
      * 发送世界聊天消息、军团、联盟帮助
@@ -370,24 +360,25 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
 
 
     /**
-     * 联盟帮助
+     * 联盟任务
      */
     private suspend fun runAllianceHelpTask(): Boolean {
-        return try {
-            // TODO: 实现军团帮助逻辑
-            val chatPage = homePage.enterChat()
-            if (chatPage == null) {
-                service.log("❌ 进入聊天页面失败")
-                return false
-            }
-            val successAllianceHelp = chatPage.allianceHelp()
-            service.log(if (successAllianceHelp) "✅ 联盟援助成功" else "❌ 联盟援助失败")
-            successAllianceHelp
-
-        } catch (e: Exception) {
-            service.log("联盟帮助失败: ${e.message}")
-            false
-        }
+//        return try {
+//            // TODO: 实现联盟逻辑
+//            val chatPage = homePage.enterChat()
+//            if (chatPage == null) {
+//                service.log("❌ 进入聊天页面失败")
+//                return false
+//            }
+//            val successAllianceHelp = chatPage.allianceHelp()
+//            service.log(if (successAllianceHelp) "✅ 联盟援助成功" else "❌ 联盟援助失败")
+//            successAllianceHelp
+//
+//        } catch (e: Exception) {
+//            service.log("联盟帮助失败: ${e.message}")
+//            false
+//        }
+        return true
     }
 
     /**
@@ -468,5 +459,316 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             false
         }
     }
+
+    /**
+     * 副本挑战
+     * @param dungeonType 副本类型
+     * @param count 挑战次数
+     *
+     * 万象奖励
+     */
+    private suspend fun runDungeonTask(dungeonType: String, count: Int): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val outDoorPage = homePage.enterOutdoor()
+            if (outDoorPage == null){
+                service.log("❌ 进入野外页面失败")
+                return false
+            }
+            outDoorPage.gobottom()
+            val vientianePage = outDoorPage.goVientiane()
+            if (vientianePage == null) {
+                service.log("进入副本失败: $dungeonType")
+                return false
+            }
+            val success = vientianePage.goSacrifice()
+            outDoorPage.goOpencvBack()
+            success
+        } catch (e: Exception) {
+            service.log("副本挑战失败: $dungeonType, ${e.message}")
+            false
+        }
+    }
+
+
+    /**
+     * 攻城奖励
+     */
+    private suspend fun runLevyTask(): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val outDoorPage = homePage.enterOutdoor()
+            if (outDoorPage == null){
+                service.log("❌ 进入野外页面失败")
+                return false
+            }
+            outDoorPage.gotop()
+            val siegePage = outDoorPage.goSiege()
+            if (siegePage == null) {
+                service.log("攻城页面失败: ")
+                return false
+            }
+            val success = siegePage.goLevy()
+            outDoorPage.goOpencvBack()
+            success
+        } catch (e: Exception) {
+            service.log("攻城任务失败: , ${e.message}")
+            false
+        }
+    }
+
+
+    /**
+     * 博古通今收益
+     */
+    private suspend fun runBoGuTask(): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val outDoorPage = homePage.enterOutdoor()
+            if (outDoorPage == null){
+                service.log("❌ 进入野外页面失败")
+                return false
+            }
+            outDoorPage.gobottom()
+            val boGuPage = outDoorPage.goBoGu()
+            if (boGuPage == null) {
+                service.log("进入博古通今页面失败: ")
+                return false
+            }
+            val success = boGuPage.goRevenue()
+            outDoorPage.goOpencvBack()
+            success
+        } catch (e: Exception) {
+            service.log("博古通今任务失败: , ${e.message}")
+            false
+        }
+    }
+
+    /**
+     * 赤壁扫荡
+     */
+    private suspend fun runSweepingTask(): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val outDoorPage = homePage.enterOutdoor()
+            if (outDoorPage == null){
+                service.log("❌ 进入野外页面失败")
+                return false
+            }
+            outDoorPage.gotop()
+            val chiBiPage = outDoorPage.goChiBi()
+            if (chiBiPage == null) {
+                service.log("进入博古通今页面失败: ")
+                return false
+            }
+            val success = chiBiPage.goSweeping()
+            outDoorPage.goOpencvBack()
+            success
+        } catch (e: Exception) {
+            service.log("博古通今任务失败: , ${e.message}")
+            false
+        }
+    }
+
+
+    /**
+     * 副本扫荡
+     */
+    private suspend fun runDungeonTask(): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val outDoorPage = homePage.enterOutdoor()
+            if (outDoorPage == null){
+                service.log("❌ 进入野外页面失败")
+                return false
+            }
+            outDoorPage.gotop()
+            val dungeonPage = outDoorPage.goDungeonPage()
+            if (dungeonPage == null) {
+                service.log("进入副本扫荡页面失败: ")
+                return false
+            }
+            val success = dungeonPage.goDungeon()
+            outDoorPage.goOpencvBack()
+            success
+        } catch (e: Exception) {
+            service.log("副本扫荡任务失败: , ${e.message}")
+            false
+        }
+    }
+
+
+    /**
+     * 虎牢日常
+     */
+    private suspend fun runHuLaoTask(): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val outDoorPage = homePage.enterOutdoor()
+            if (outDoorPage == null){
+                service.log("❌ 进入野外页面失败")
+                return false
+            }
+            // 滑动到顶部
+            outDoorPage.gotop()
+            val huLaoPage = outDoorPage.goHuLao()
+            if (huLaoPage == null) {
+                service.log("进入博古通今页面失败: ")
+                return false
+            }
+
+            huLaoPage.goHuLaoReceiveRewards()
+
+            for (index in 0 until 2){
+                // 虎牢挑战
+                val battlePage = huLaoPage.goHuLaoPk()
+                if (battlePage == null) {
+                    service.log("进入战斗页面失败: ")
+                    return false
+                }
+                if(battlePage.waitForFightEnd()){
+                    // 关闭弹窗
+                    huLaoPage.goClose()
+                }
+
+            }
+            outDoorPage.goOpencvBack()
+            true
+        } catch (e: Exception) {
+            service.log("虎牢任务失败: , ${e.message}")
+            false
+        }
+    }
+
+
+    /**
+     * 七星遗迹日常
+     */
+    private suspend fun runSevenStarsTask(): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val outDoorPage = homePage.enterOutdoor()
+            if (outDoorPage == null){
+                service.log("❌ 进入七星遗迹 页面失败")
+                return false
+            }
+            outDoorPage.gobottom()
+            val sevenStarsPage = outDoorPage.goSevenStars()
+            if (sevenStarsPage == null) {
+                service.log("进入七星遗迹页面失败: ")
+                return false
+            }
+            for (index in 0 until 12) {
+
+
+                // 摇骰子
+                if (sevenStarsPage.goStart()){
+                    if (index == 3){
+                        sevenStarsPage.goCheckSure()
+                    }
+
+                    outDoorPage.goOpencvBack()
+                    outDoorPage.goSevenStars()
+                }else{
+                    // 没有骰子结束循环
+                    break
+                }
+            }
+
+            true
+        } catch (e: Exception) {
+            service.log("七星遗迹任务失败: , ${e.message}")
+            false
+        }
+    }
+
+
+
+    /**
+     * 红颜游园
+     */
+    private suspend fun runVisitParkTask(): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val supportPage = homePage.enterSupport()
+            if (supportPage == null){
+                service.log("❌ 进入助战页面失败")
+                return false
+            }
+            supportPage.gobottom()
+            val visitParkPage = supportPage.goVisitPark()
+            if (visitParkPage == null) {
+                service.log("进入红颜游园页面失败: ")
+                return false
+            }
+
+
+            // 进入游园页
+            if (visitParkPage.goVisitPark()){
+                var totalNum = 0
+                for (index in 1 until 13){
+                    // 点击游园
+                    visitParkPage.goVisitParkBtt()
+
+                    // 点击确定/打开
+                    if (visitParkPage.goSure() || visitParkPage.goOpen()){
+                        // 点击获得奖励
+                        visitParkPage.goAcquire()
+                        continue
+                    }
+                    // 游园共需要挑战3次
+
+                    val battlePage = visitParkPage.goChallenge()
+                    if (battlePage != null){
+                        // 战斗操作
+                        service.log("进入战斗页面成功: ")
+                        battlePage.waitForFightEnd()
+                        totalNum ++
+                    }else{
+                        service.log("进入战斗页面失败: ")
+                    }
+
+                    // 挑战3次后退出循环
+                    if (totalNum >= 3){
+                        break
+                    }
+
+
+                }
+
+
+
+            }
+
+            visitParkPage.goOpencvBack()
+            true
+        } catch (e: Exception) {
+            service.log("红颜游园任务失败: , ${e.message}")
+            false
+        }
+    }
+
+    // 一键领取任务奖励
+    private suspend fun runTestTask(): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val taskPage = homePage.enterTaskDoor()
+            if (taskPage == null){
+                service.log("❌ 一键领取任务奖励失败")
+                return false
+            }
+            val success = taskPage.goOneReceive()
+            // 恭喜获得弹窗
+            taskPage.goAcquire()
+            taskPage.goOpencvBack()
+            success
+
+        } catch (e: Exception) {
+            service.log("一键领取任务奖励失败: , ${e.message}")
+            false
+        }
+    }
+
+
 
 }

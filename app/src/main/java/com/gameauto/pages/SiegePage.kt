@@ -23,17 +23,10 @@ class SiegePage(service: GameAccessibilityService) : BasePage(service) {
         private const val TAG = "DungeonPage"
 
         // ==================== 模板常量 ====================
-        private const val TEMPLATE_ALLIANCE = "templates/LegionPage/alliance.png"
-        private const val TEMPLATE_LEGION = "templates/LegionPage/legion.png"
-        // 祭祀入口
-        private const val TEMPLATE_SACRIFICE = "templates/LegionPage/sacrifice.png"
-
-        // 点击祭祀按钮
-        private const val TEMPLATE_CLICK_SACRIFICE = "templates/LegionPage/clickSacrifice.png"
-        // 挑战军团副本按钮
-        private const val TEMPLATE_CHALLENGE = "templates/LegionPage/Challenge.png"
-        // 军团副本入口
-        private const val TEMPLATE_RAID = "templates/LegionPage/Raid.png"
+        // 攻城奖励
+        private const val TEMPLATE_LEVY = "templates/SiegePage/levy.png"
+        // 领取奖励
+        private const val TEMPLATE_RECEIVE = "templates/SiegePage/receive.png"
 
 
         // ==================== 区域常量 ====================
@@ -58,9 +51,9 @@ class SiegePage(service: GameAccessibilityService) : BasePage(service) {
      */
     override suspend fun isCurrentPage(): Boolean {
         return hasImageInRegion(
-            templateFileName = TEMPLATE_LEGION,
+            templateFileName = TEMPLATE_LEVY,
             threshold = 0.8f
-        ) || findNodeByText("联盟") != null
+        ) || findNodeByText("章节") != null
     }
 
     /**
@@ -76,122 +69,41 @@ class SiegePage(service: GameAccessibilityService) : BasePage(service) {
     }
 
 
+
+
     /**
-     * 祭祀操作
+     * 攻城奖励
      */
-    suspend fun goSacrifice(): Boolean {
-        Log.d(TAG, "祭祀操作")
+    suspend fun goLevy(): Boolean {
+        Log.d(TAG, "攻城奖励")
         delay(500)
-        // 点击祭祀入口
-        val confirm = clickImageOpencv(
-            templateFileName = TEMPLATE_SACRIFICE,
-            region = null,
-            threshold = 0.8f
-        )
 
-        if (confirm) {
-            Log.d(TAG, "✅ 祭祀入口点击成功")
-            delay(1000)
-
-            // 点击祭祀
-            val confirm = clickImageOpencv(
-                templateFileName = TEMPLATE_CLICK_SACRIFICE,
-                region = null,
-                threshold = 0.8f
-            )
-
-            if (confirm) {
-                Log.d(TAG, "✅ 祭祀点击成功")
-                delay(1000)
-                // 点击确定
-                if (goYes()) {
-                    Log.d(TAG, "✅ 确定祭祀成功")
-                    delay(500)
-                    return true
-                }
-            }
-        }
-
-        Log.w(TAG, "祭祀失败")
-        return false
-    }
-
-
-
-    /**
-     * 点击挑战
-     */
-    suspend fun goChallenge(): Boolean {
-
-        // 点击挑战
-        val confirm = clickImageOpencv(
-            templateFileName = TEMPLATE_CHALLENGE,
-            region = null,
-            threshold = 0.8f
-        )
-
-        if (confirm) {
-            Log.d(BasePage.TAG, "✅ 点击挑战成功")
-            return true
-        }
-        return false
-    }
-
-
-    suspend fun goRaid(): BattlePage? {
-        // 军团副本
-        val clicked = clickImageOpencv(
-            templateFileName = TEMPLATE_RAID,
+        // 点击征收
+        val clicked =  clickImageOpencv(
+            templateFileName = TEMPLATE_LEVY,
             region = null,
             threshold = 0.8f
         )
         if (clicked){
-            Log.w(TAG, "成功点击军团副本")
-            delay(1000)
-            // 点击挑战
-            if (goChallenge()){
-                Log.w(TAG, "成功点击挑战")
+            Log.w(TAG, "点击征收成功")
+            delay(2000)
+
+            // 点击领取
+            val clicked =  clickImageOpencv(
+                templateFileName = TEMPLATE_RECEIVE,
+                region = null,
+                threshold = 0.8f
+            )
+            if (clicked){
+                Log.w(TAG, "点击领取成功")
                 delay(1000)
-                return BattlePage(service)
-            }
-
-        }
-        Log.w(TAG, "退出登录失败")
-        return null
-
-    }
-
-
-
-
-
-
-
-
-
-    /**
-     * 军团操作
-     */
-    suspend fun goLegion(): Boolean {
-        Log.d(TAG, "军团任务")
-        delay(500)
-
-        // 点击军团入口
-        clickImageOpencv(
-            templateFileName = TEMPLATE_LEGION,
-            region = null,
-            threshold = 0.8f
-        )
-        delay(1000)
-        // 祭祀
-        if (goSacrifice()){
-            Log.w(TAG, "祭祀完成点击关闭祭祀页面")
-            if (goClose()){
-                Log.w(TAG, "成功关闭祭祀页")
-                delay(500)
+                repeat(2) { index ->
+                    tapPercent(0.3f, 0.95f)
+                    delay(1000)
+                }
             }else{
-                tapPercent(0.9f, 0.03f)
-                Log.w(TAG, "识别关闭按钮失败，使用兜底坐标点击")
+                tapPercent(0.3f, 0.95f)
+                Log.w(TAG, "领取失败，使用兜底坐标点击")
                 delay(1000)
             }
             return true
@@ -200,37 +112,5 @@ class SiegePage(service: GameAccessibilityService) : BasePage(service) {
 
 
     }
-
-
-//    // 联盟操作
-//    suspend fun goAlliance(): Boolean {
-//        Log.d(TAG, "退出登录")
-//        delay(500)
-//
-//        // 点击设置按钮
-//        val clicked = clickImageOpencv(
-//            templateFileName = TEMPLATE_ALLIANCE,
-//            region = null,
-//            threshold = 0.8f
-//        )
-//        delay(1000)
-//
-//        // 点击切换账号按钮
-//        val confirm = clickImageOpencv(
-//            templateFileName = TEMPLATE_LOGOUT_BTN,
-//            region = null,
-//            threshold = 0.8f
-//        )
-//
-//        if (confirm) {
-//            Log.d(TAG, "✅ 退出登录成功")
-//            delay(1000)
-//            return true
-//        }
-//
-//        Log.w(TAG, "退出登录失败")
-//        return false
-//    }
-
 
 }

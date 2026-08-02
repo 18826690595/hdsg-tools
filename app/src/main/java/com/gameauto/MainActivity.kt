@@ -768,17 +768,16 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        
+
         if (requestCode == REQUEST_CODE_SCREEN_CAPTURE) {
             if (resultCode == Activity.RESULT_OK && data != null) {
                 Log.d(TAG, "截图权限获取成功，初始化服务...")
-                // 初始化截图服务
                 val service = GameAccessibilityService.getInstance()
                 if (service != null) {
                     val success = service.initScreenCapture(resultCode, data)
                     if (success) {
                         Toast.makeText(this, "截图服务初始化成功", Toast.LENGTH_SHORT).show()
-                        // 自动启动脚本
+                        // ✅ 自动启动脚本（这里已经有，但确认没有被调用）
                         startScript()
                     } else {
                         Toast.makeText(this, "截图服务初始化失败", Toast.LENGTH_SHORT).show()
