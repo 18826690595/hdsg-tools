@@ -2,15 +2,16 @@
 package com.gameauto.utils
 
 import android.graphics.Bitmap
-import android.graphics.Point
 import android.util.Log
 import org.opencv.android.Utils
-import org.opencv.core.Core
 import org.opencv.core.CvType
 import org.opencv.core.Mat
 import org.opencv.core.Rect
 import org.opencv.core.Scalar
 import org.opencv.imgproc.Imgproc
+import kotlin.math.abs
+import org.opencv.core.Core
+
 
 /**
  * 基于 OpenCV 的图像识别工具类
@@ -158,6 +159,10 @@ object ImageUtilsOpencv {
      * 多尺度匹配（自动缩放模板以适应不同分辨率）
      * 由于 OpenCV 匹配本身对缩放敏感，当模板与实际大小不一致时需要缩放。
      */
+    // ImageUtilsOpencv.kt
+
+    // ImageUtilsOpencv.kt
+
     fun findTemplateMultiScale(
         source: Bitmap,
         template: Bitmap,
@@ -185,6 +190,365 @@ object ImageUtilsOpencv {
         }
 
         Log.d(TAG, "多尺度匹配最佳置信度=$bestScore")
-        return if (bestScore >= threshold) bestResult else null
+        return if (bestScore >= threshold) bestResult else null  // ✅ 可能返回 null
     }
+
+
+// ==================== 多模板匹配 ====================
+
+
+
+    // ==================== 多模板匹配 ====================
+
+    data class TemplateMatchResult(
+        val templateName: String = "",
+        val x: Int,
+        val y: Int,
+        val score: Float,
+        val width: Int,
+        val height: Int
+    )
+
+// ImageUtilsOpencv.kt
+
+    /**
+     * 全图匹配所有模板，返回所有匹配结果
+     * 支持同一个模板匹配到多个位置（如页面有多个相同奖励）
+     * 自动按 Y 坐标去重（容差 30px）
+     */
+    fun findAllTemplateMatches(
+        source: Bitmap,
+        templates: List<Bitmap>,
+        threshold: Float = 0.8f
+    ): List<TemplateMatchResult> {
+        val results = mutableListOf<TemplateMatchResult>()
+
+        for (template in templates) {
+            if (template.isRecycled) continue
+
+            // ✅ 查找所有匹配位置（不只是一个）
+            val matches = findAllMatchesForTemplate(
+                source = source,
+                template = template,
+                threshold = threshold
+            )
+
+            for (match in matches) {
+                results.add(
+                    TemplateMatchResult(
+                        templateName = template.toString(),
+                        x = match.x,
+                        y = match.y,
+                        score = match.score,
+                        width = match.width,
+                        height = match.height
+                    )
+                )
+            }
+        }
+
+        // ✅ 按 Y 坐标去重（容差 30px，同一位置只保留置信度最高的）
+        return deduplicateByY(results, tolerance = 30)
+    }
+
+    /**
+     * 查找单个模板的所有匹配位置（非最大值抑制）
+     * 使用多次匹配 + 掩码覆盖已匹配区域
+     */
+    private fun findAllMatchesForTemplate(
+        source: Bitmap,
+        template: Bitmap,
+        threshold: Float = 0.8f,
+        maxMatches: Int = 10
+    ): List<MatchResult> {
+        val matches = mutableListOf<MatchResult>()
+        var srcMat: Mat? = null
+        var tmplMat: Mat? = null
+        var resultMat: Mat? = null
+
+        try {
+            srcMat = Mat()
+            tmplMat = Mat()
+            Utils.bitmapToMat(source, srcMat)
+            Utils.bitmapToMat(template, tmplMat)
+
+            // 如果模板大于源图，直接返回空
+            if (tmplMat.cols() > srcMat.cols() || tmplMat.rows() > srcMat.rows()) {
+                return emptyList()
+            }
+
+            // 转为灰度图提高匹配精度
+            val srcGray = Mat()
+            val tmplGray = Mat()
+            Imgproc.cvtColor(srcMat, srcGray, Imgproc.COLOR_RGBA2GRAY)
+            Imgproc.cvtColor(tmplMat, tmplGray, Imgproc.COLOR_RGBA2GRAY)
+
+            val resultCols = srcGray.cols() - tmplGray.cols() + 1
+            val resultRows = srcGray.rows() - tmplGray.rows() + 1
+
+            // 创建与 resultMat 相同尺寸的掩码
+            val mask = Mat(resultRows, resultCols, CvType.CV_8U, Scalar(255.0))
+
+            for (i in 0 until maxMatches) {
+                resultMat = Mat()
+                Imgproc.matchTemplate(srcGray, tmplGray, resultMat, Imgproc.TM_CCOEFF_NORMED)
+
+                // 在掩码区域内找最大值
+                val minMaxLoc = Core.minMaxLoc(resultMat, mask)
+                val maxVal = minMaxLoc.maxVal
+
+                if (maxVal < threshold) break
+
+                val maxLoc = minMaxLoc.maxLoc
+                val centerX = (maxLoc.x + tmplMat.cols() / 2).toInt()
+                val centerY = (maxLoc.y + tmplMat.rows() / 2).toInt()
+
+                matches.add(
+                    MatchResult(
+                        x = centerX,
+                        y = centerY,
+                        score = maxVal.toFloat(),
+                        width = tmplMat.cols(),
+                        height = tmplMat.rows()
+                    )
+                )
+
+                // 在掩码中标记已匹配区域
+                val expand = 30
+                val rectX = (maxLoc.x.toInt() - expand).coerceAtLeast(0)
+                val rectY = (maxLoc.y.toInt() - expand).coerceAtLeast(0)
+                val rectW = (tmplMat.cols() + expand * 2).coerceAtMost(mask.cols() - rectX)
+                val rectH = (tmplMat.rows() + expand * 2).coerceAtMost(mask.rows() - rectY)
+
+                // ✅ 确保宽高大于 0
+                if (rectW > 0 && rectH > 0) {
+                    val expandedRect = Rect(rectX, rectY, rectW, rectH)
+                    // ✅ 使用 Imgproc.rectangle 替代 Core.rectangle
+                    Imgproc.rectangle(mask, expandedRect, Scalar(0.0), -1)
+                }
+
+                resultMat.release()
+                resultMat = null
+            }
+
+            srcGray.release()
+            tmplGray.release()
+            mask.release()
+
+            return matches
+
+        } catch (e: Exception) {
+            Log.e(TAG, "findAllMatchesForTemplate 异常", e)
+            return emptyList()
+        } finally {
+            srcMat?.release()
+            tmplMat?.release()
+            resultMat?.release()
+        }
+    }
+
+    /**
+     * 按 Y 坐标去重（同一 Y 位置只保留置信度最高的）
+     * @param results 原始匹配结果列表
+     * @param tolerance Y 坐标容差（像素）
+     * @return 去重后的结果列表
+     */
+    private fun deduplicateByY(
+        results: List<TemplateMatchResult>,
+        tolerance: Int = 30
+    ): List<TemplateMatchResult> {
+        if (results.size <= 1) return results
+
+        // 按 Y 坐标排序
+        val sorted = results.sortedBy { it.y }
+        val deduplicated = mutableListOf<TemplateMatchResult>()
+        var currentGroup = mutableListOf<TemplateMatchResult>()
+
+        for (result in sorted) {
+            if (currentGroup.isEmpty()) {
+                currentGroup.add(result)
+                continue
+            }
+
+            // 检查是否属于同一组（Y 坐标接近）
+            val lastY = currentGroup.last().y
+            if (abs(result.y - lastY) <= tolerance) {
+                currentGroup.add(result)
+            } else {
+                // 当前组结束，保留置信度最高的
+                val best = currentGroup.maxByOrNull { it.score }
+                if (best != null) {
+                    deduplicated.add(best)
+                }
+                currentGroup = mutableListOf(result)
+            }
+        }
+
+        // 处理最后一组
+        if (currentGroup.isNotEmpty()) {
+            val best = currentGroup.maxByOrNull { it.score }
+            if (best != null) {
+                deduplicated.add(best)
+            }
+        }
+
+        Log.d(TAG, "去重前: ${results.size} 个匹配，去重后: ${deduplicated.size} 个匹配")
+        return deduplicated
+    }
+
+
+
+// ==================== OCR 图像预处理方法 ====================
+
+    /**
+     * OCR 图像预处理选项
+     */
+    data class OcrPreprocessOptions(
+        val grayscale: Boolean = true,           // 灰度化
+        val binary: Boolean = true,              // 二值化
+        val denoise: Boolean = true,             // 降噪
+        val invert: Boolean = false,             // 反转（黑底白字 → 白底黑字）
+        val enhanceContrast: Boolean = false,    // 增强对比度
+        val dilate: Boolean = false,             // 膨胀（让文字变粗）
+        val erode: Boolean = false               // 腐蚀（去毛刺）
+    )
+
+    /**
+     * OCR 图像预处理：灰度化 + 二值化 + 降噪
+     *
+     * @param bitmap 原始 Bitmap
+     * @param options 预处理选项
+     * @return 预处理后的 Bitmap（需要调用方回收）
+     */
+    fun preprocessForOcr(
+        bitmap: Bitmap,
+        options: OcrPreprocessOptions = OcrPreprocessOptions()
+    ): Bitmap? {
+        if (bitmap.isRecycled) {
+            Log.e(TAG, "preprocessForOcr: Bitmap 已回收")
+            return null
+        }
+
+        var srcMat: Mat? = null
+        var resultMat: Mat? = null
+        var grayMat: Mat? = null
+        var binaryMat: Mat? = null
+        var denoisedMat: Mat? = null
+
+        try {
+            // 1. 转 Mat
+            srcMat = Mat()
+            Utils.bitmapToMat(bitmap, srcMat)
+
+            // 2. 灰度化
+            grayMat = if (options.grayscale) {
+                val gray = Mat()
+                Imgproc.cvtColor(srcMat, gray, Imgproc.COLOR_RGBA2GRAY)
+                gray
+            } else {
+                srcMat?.clone() ?: Mat()
+            }
+
+            // 3. 降噪（中值滤波）
+            denoisedMat = if (options.denoise) {
+                val denoised = Mat()
+                Imgproc.medianBlur(grayMat, denoised, 3)
+                denoised
+            } else {
+                grayMat?.clone() ?: Mat()
+            }
+
+            // 4. 二值化（自适应阈值，对光照不均更鲁棒）
+            binaryMat = if (options.binary) {
+                val binary = Mat()
+                Imgproc.adaptiveThreshold(
+                    denoisedMat, binary,
+                    255.0,
+                    Imgproc.ADAPTIVE_THRESH_GAUSSIAN_C,
+                    Imgproc.THRESH_BINARY,
+                    15,    // 块大小（奇数）
+                    3.0    // 常量
+                )
+                binary
+            } else {
+                denoisedMat?.clone() ?: Mat()
+
+            }
+
+            // 5. 反转（如果指定）
+            val finalMat = if (options.invert) {
+                val inverted = Mat()
+                Core.bitwise_not(binaryMat, inverted)
+                inverted
+            } else {
+                binaryMat.clone()
+            }
+
+            // 6. 形态学操作（可选）
+            val processedMat = when {
+                options.dilate -> {
+                    val dilated = Mat()
+                    val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, org.opencv.core.Size(3.0, 3.0))
+                    Imgproc.dilate(finalMat, dilated, kernel)
+                    dilated
+                }
+                options.erode -> {
+                    val eroded = Mat()
+                    val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, org.opencv.core.Size(3.0, 3.0))
+                    Imgproc.erode(finalMat, eroded, kernel)
+                    eroded
+                }
+                else -> finalMat
+            }
+
+            // 7. 转回 Bitmap
+            resultMat = processedMat
+            val resultBitmap = Bitmap.createBitmap(resultMat.cols(), resultMat.rows(), Bitmap.Config.ARGB_8888)
+            Utils.matToBitmap(resultMat, resultBitmap)
+
+            Log.d(TAG, "preprocessForOcr: 预处理完成，尺寸=${resultBitmap.width}x${resultBitmap.height}")
+            return resultBitmap
+
+        } catch (e: Exception) {
+            Log.e(TAG, "preprocessForOcr: 预处理失败", e)
+            return null
+        } finally {
+            srcMat?.release()
+            grayMat?.release()
+            binaryMat?.release()
+            denoisedMat?.release()
+            resultMat?.release()
+        }
+    }
+
+    /**
+     * 快速预处理：灰度 + 二值化 + 降噪（最常用配置）
+     */
+    fun preprocessForOcrFast(bitmap: Bitmap): Bitmap? {
+        return preprocessForOcr(
+            bitmap,
+            OcrPreprocessOptions(
+                grayscale = true,
+                binary = true,
+                denoise = true,
+                invert = false
+            )
+        )
+    }
+
+    /**
+     * 针对深色背景浅色文字的预处理（反转）
+     */
+    fun preprocessForOcrDarkBackground(bitmap: Bitmap): Bitmap? {
+        return preprocessForOcr(
+            bitmap,
+            OcrPreprocessOptions(
+                grayscale = true,
+                binary = true,
+                denoise = true,
+                invert = true
+            )
+        )
+    }
+
 }

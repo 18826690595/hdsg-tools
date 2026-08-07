@@ -38,7 +38,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         // 神魔入口
         const val HOME_PAGE_DEMON = "templates/home_page/demon.png"
 
-        // 征战入口Conquest
+        // 入口Conquest
         const val HOME_CONQUEST = "templates/home_page/conquest.png"
         // 野外入口
         const val HOME_OUT_DOOR = "templates/home_page/outDoor.png"

@@ -85,7 +85,12 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
     implementation("org.opencv:opencv:4.9.0")
-    // 文字识别库
-    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
+
+
+    // ✅ 添加 Google ML Kit 文字识别
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    // 中文识别（推荐）
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+
 
 }

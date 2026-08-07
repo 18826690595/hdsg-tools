@@ -29,6 +29,8 @@ import com.gameauto.R
  */
 class FloatingService : android.app.Service() {
 
+
+
     private lateinit var windowManager: WindowManager
     private var floatingButton: View? = null
     private var controlPanel: View? = null

@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.gameauto.app-mergeDebugResources-40:/values-sw360dp-v13/values-sw360dp-v13.xml",
+            "outputFile": "com.gameauto.app-mergeDebugResources-42:/values-sw360dp-v13/values-sw360dp-v13.xml",
             "map": [
                 {
                     "source": "C:\\Users\\Administrator\\.gradle\\caches\\8.13\\transforms\\0328c128b40ad8690b3cc4e1a0a92035\\transformed\\preference-1.2.1\\res\\values-sw360dp-v13\\values-sw360dp-v13.xml",

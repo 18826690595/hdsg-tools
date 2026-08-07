@@ -2,13 +2,11 @@
 package com.gameauto.pages
 
 import android.util.Log
-import com.gameauto.pages.HomePage.Companion.HOME_PAGE_POUPS1
-import com.gameauto.pages.HomePage.Companion.HOME_PAGE_POUPS2
-import com.gameauto.pages.HomePage.Companion.HOME_PAGE_POUPS3
 import com.gameauto.service.GameAccessibilityService
-import com.gameauto.utils.ImageUtils
 import com.gameauto.utils.ImageUtilsOpencv
-import kotlinx.coroutines.delay
+import kotlin.math.abs
+import android.graphics.Bitmap
+import com.gameauto.utils.OcrHelperGoogle
 
 /**
  * 游戏设置页面 PO
@@ -167,40 +165,217 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
         return false
     }
 
+// ConquestPage.kt
 
     /**
      * 获取当前体力值
-     * 假设格式为 "当前值/最大值"，例如 "150/22000"
-     * @return 当前体力值（整数），解析失败返回 -1
+     * 格式：当前值/最大值，如 "150/22000"
+     * 使用 Google ML Kit OCR 识别后提取斜杠左边的数值
+     * @return 当前体力值，解析失败返回 -1
      */
     suspend fun getCurrentEnergy(): Int {
-        val text = recognizeTextFromRegion(MUSCLE_REGION)
-        if (text.isBlank()) {
-            Log.w(TAG, "体力区域 OCR 结果为空")
+        val screenshot = captureScreen() ?: run {
+            Log.w(TAG, "getCurrentEnergy: 截图失败")
             return -1
         }
+
+        val muscleBitmap = try {
+            Bitmap.createBitmap(
+                screenshot,
+                MUSCLE_REGION.x,
+                MUSCLE_REGION.y,
+                MUSCLE_REGION.width,
+                MUSCLE_REGION.height
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "getCurrentEnergy: 裁剪区域失败", e)
+            screenshot.recycle()
+            return -1
+        }
+        screenshot.recycle()
+
+        // 使用 recognizeText 识别完整文本（包含 "/"）
+        val text = OcrHelperGoogle.recognizeText(muscleBitmap)
+        muscleBitmap.recycle()
+
+        if (text.isBlank()) {
+            Log.w(TAG, "OCR 结果为空")
+            return -1
+        }
+
         Log.d(TAG, "OCR 原始结果: '$text'")
 
-        // 尝试提取 "/" 左侧数字
-        val parts = text.split("/")
-        if (parts.size >= 2) {
-            val digits = parts[0].trim().replace(Regex("[^0-9]"), "")
-            return digits.toIntOrNull() ?: -1
+        val currentEnergy = extractCurrentEnergy(text)
+        if (currentEnergy != null && currentEnergy > 0) {
+            Log.d(TAG, "✅ 解析体力值: $currentEnergy")
+            return currentEnergy
         }
 
-        // 🔥 兜底：如果识别结果中没有 "/"，尝试直接从纯数字中猜测
-        // 假设体力值通常 ≤ 22000，所以第一个数字可能是体力值
-        val digitsOnly = text.replace(Regex("[^0-9]"), "")
-        if (digitsOnly.isNotEmpty()) {
-            // 尝试提取最大的数字（可能有多个数字组合）
-            val numbers = Regex("\\d+").findAll(text).map { it.value }.toList()
-            if (numbers.isNotEmpty()) {
-                // 取第一个数字（假设是体力值）
-                return numbers.first().toIntOrNull() ?: -1
-            }
-        }
+        Log.w(TAG, "❌ 无法解析体力值: '$text'")
         return -1
     }
+
+    /**
+     * 从 OCR 文本中提取体力值（斜杠左边）
+     */
+    private fun extractCurrentEnergy(text: String): Int? {
+        // 按 "/" 分割
+        if (text.contains("/")) {
+            val parts = text.split("/")
+            if (parts.isNotEmpty()) {
+                val leftPart = parts[0].trim().replace(Regex("[^0-9]"), "")
+                return leftPart.toIntOrNull()
+            }
+        }
+        return null
+    }
+
+
+
+    /**
+     * 智能派遣：全图匹配 → 逐个点击 → 过滤已派遣位置
+     *
+     * 优化点：
+     * 1. 一次全图匹配所有模板，不分区域
+     * 2. 记录已派遣的 Y 坐标，防止重复派遣
+     * 3. 支持同一个模板匹配到多个位置（如页面有多个相同奖励）
+     * 4. 按 Y 坐标去重（容差 30px）
+     *
+     * @param maxRounds 最大轮数（防止死循环）
+     * @return 是否成功派遣了至少一个任务
+     */
+    suspend fun doDispatchsOptimized(maxRounds: Int = 20): Boolean {
+        Log.d(TAG, "===== 开始智能派遣 =====")
+
+        var totalClicked = 0
+        val clickedYPositions = mutableSetOf<Int>()  // 记录已派遣的 Y 坐标
+        var round = 0
+
+        // 待匹配的模板列表（初始为全部）
+        val remainingTemplates = REWARD_TEMPLATES.toMutableList()
+
+        while (round < maxRounds && remainingTemplates.isNotEmpty()) {
+            round++
+            Log.d(TAG, "--- 第 $round 轮，剩余模板: ${remainingTemplates.size} ---")
+
+            // 1. 截取当前页面
+            val screenshot = captureScreen() ?: break
+
+            // 2. 加载所有剩余模板为 Bitmap
+            val templateBitmaps = remainingTemplates.mapNotNull { loadTemplate(it) }
+            if (templateBitmaps.isEmpty()) {
+                Log.w(TAG, "⚠️ 所有模板加载失败")
+                screenshot.recycle()
+                break
+            }
+
+            // 3. 调用工具类全图匹配所有模板（支持一个模板匹配多个位置）
+            val allMatches = try {
+                ImageUtilsOpencv.findAllTemplateMatches(
+                    source = screenshot,
+                    templates = templateBitmaps,
+                    threshold = 0.95f
+                )
+            } finally {
+                // 释放模板 Bitmap
+                templateBitmaps.forEach { it.recycle() }
+            }
+
+            if (allMatches.isEmpty()) {
+                Log.d(TAG, "❌ 没有更多匹配的任务")
+                screenshot.recycle()
+                break
+            }
+
+            Log.d(TAG, "本轮找到 ${allMatches.size} 个匹配")
+
+            // 4. 过滤掉已派遣的 Y 坐标（容差 30px）
+            val availableMatches = allMatches.filter { match ->
+                val alreadyClicked = clickedYPositions.any { clickedY ->
+                    abs(match.y - clickedY) <= 30
+                }
+                if (alreadyClicked) {
+                    Log.d(TAG, "⏭️ 跳过已派遣: y=${match.y}")
+                }
+                !alreadyClicked
+            }
+
+            if (availableMatches.isEmpty()) {
+                Log.d(TAG, "⚠️ 所有匹配都已派遣")
+                screenshot.recycle()
+                break
+            }
+
+            // 5. 按 Y 坐标排序（从上到下）
+            val sortedMatches = availableMatches.sortedBy { it.y }
+
+            // 6. 逐个点击派遣
+            var hasNewClick = false
+            for (match in sortedMatches) {
+                // 点击派遣按钮（在奖励图标右侧偏移）
+                val buttonX = (match.x + 155).coerceIn(0, screenshot.width - 1)
+                val buttonY = match.y.coerceIn(0, screenshot.height - 1)
+
+                Log.d(TAG, "✅ 点击派遣: 位置=(${match.x}, ${match.y})")
+
+                val clicked = tap(buttonX, buttonY)
+                if (clicked) {
+                    clickedYPositions.add(match.y)
+                    totalClicked++
+                    hasNewClick = true
+                    delay(500)  // 等待派遣动画
+
+                    // 检查是否体力不足
+                    if (hasImageOpencv(TEMPLATE_DEFICIENCY, timeoutMs = 500)) {
+                        Log.w(TAG, "⚠️ 体力不足，停止派遣")
+                        // 点击空白处关闭弹窗
+                        tapPercent(0.5f, 0.5f)
+                        screenshot.recycle()
+                        return totalClicked > 0
+                    }
+                } else {
+                    Log.w(TAG, "❌ 点击失败: (${match.x}, ${match.y})")
+                }
+            }
+
+            screenshot.recycle()
+
+            // 7. 如果没有新点击，退出循环
+            if (!hasNewClick) {
+                Log.d(TAG, "⚠️ 本轮没有新点击，退出")
+                break
+            }
+
+            // 8. ✅ 新逻辑：检查是否所有匹配都已派遣
+            // 注意：如果页面有多个相同任务，不删除模板，让下一轮继续匹配
+            // 但为了效率，如果所有匹配都已被派遣，则移除该模板
+            val allDispatched = allMatches.all { match ->
+                clickedYPositions.any { clickedY ->
+                    abs(match.y - clickedY) <= 30
+                }
+            }
+
+            if (allDispatched) {
+                // 所有匹配都已派遣，移除本轮匹配到的所有模板
+                val matchedNames = allMatches.map { it.templateName }.toSet()
+                remainingTemplates.removeAll { it in matchedNames }
+                Log.d(TAG, "✅ 所有匹配已派遣，移除模板: ${matchedNames.joinToString()}")
+            } else {
+                // 还有未派遣的匹配，保留模板继续下一轮
+                Log.d(TAG, "⏳ 还有未派遣的匹配，继续下一轮")
+            }
+
+            Log.d(TAG, "剩余模板: ${remainingTemplates.joinToString()}")
+
+            // 9. 等待页面刷新
+            delay(800)
+        }
+
+        Log.d(TAG, "===== 智能派遣完成，共点击 $totalClicked 次 =====")
+        return totalClicked > 0
+    }
+
+
 
     // 体力溢出提示弹窗
     suspend fun doTips(): Boolean {
@@ -444,32 +619,33 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
             return false
         }
         delay(1000)
-        // 一键领取
+
+        // 2. 一键领取
         doFeceive()
 
-        // 派遣操作
-        for (index in 0 until 12){
-            // 派遣--没有体力则结束
-            if (!doDispatchs()){
-                return true
+        // 循环派遣：每次消耗 2000 体力，剩余体力 < 4000 时退出
+        for (index in 0 until 12) {
+            // 执行派遣
+            val result = doDispatchsOptimized(maxRounds = 20)
+            if (result) {
+                Log.d(TAG, "✅ 派遣完成")
             }
-
-
+            // 获取体力
+            val currentEnergy = getCurrentEnergy()
+            Log.d(TAG, "当前体力值: $currentEnergy")
+            // 小于4000体力不刷新结束派遣
+            if (currentEnergy < 4000) {
+                break
+            }
             if (index < 2){
-                // 免费刷新
                 doFreeRefresh()
-            }else{
-                // 刷新
-                doRefresh()
+                continue
             }
-
-
-
-
+            doRefresh()
+            delay(1000)
         }
-
-
-
+        // 返回上一页
+        goOpencvBack()
         return true
     }
 

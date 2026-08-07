@@ -9,7 +9,6 @@ import com.gameauto.Constants
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
 import com.gameauto.utils.ImageUtilsOpencv
-import com.gameauto.utils.OcrHelper
 import kotlin.math.abs
 import org.opencv.android.Utils
 import org.opencv.core.Core
@@ -1202,7 +1201,7 @@ abstract class BasePage(
      * @param fileName 相对于 assets 的文件路径，如 "templates/run_game.png"
      * @return Bitmap 或 null（文件不存在或读取失败）
      */
-    private fun loadTemplate(fileName: String): Bitmap? {
+    protected fun loadTemplate(fileName: String): Bitmap? {
         return try {
             val inputStream = service.assets.open(fileName)
             val bitmap = BitmapFactory.decodeStream(inputStream)
@@ -1598,114 +1597,6 @@ abstract class BasePage(
 
 
 
-
-    // ==================== OCR 文字识别 ====================
-
-    // 在 BasePage.kt 中添加
-    protected suspend fun waitForTextOpencv(
-        targetText: String,
-        region: ImageUtilsOpencv.Region? = null,
-        timeoutMs: Long = 3000,
-        intervalMs: Long = 500
-    ): Boolean {
-        val startTime = System.currentTimeMillis()
-        while (System.currentTimeMillis() - startTime < timeoutMs) {
-            val screenshot = captureScreen() ?: continue
-            val targetBitmap = if (region != null) {
-                try {
-                    Bitmap.createBitmap(screenshot, region.x, region.y, region.width, region.height)
-                } catch (e: Exception) {
-                    screenshot.recycle()
-                    continue
-                }
-            } else {
-                screenshot
-            }
-            val text = OcrHelper.recognizeText(targetBitmap)
-            Log.d(TAG, "🔍 OCR 识别结果: '$text'")  // 打印完整识别文本
-            if (targetBitmap != screenshot) targetBitmap.recycle()
-            screenshot.recycle()
-
-            if (text.contains(targetText, ignoreCase = true)) {
-                Log.d(TAG, "✅ 检测到文字: '$targetText'")
-                return true
-            }
-            delay(intervalMs)
-        }
-        Log.w(TAG, "⏰ 等待文字 '$targetText' 超时")
-        return false
-    }
-
-
-
-    protected suspend fun recognizeTextFromRegion(
-        region: ImageUtilsOpencv.Region? = null
-    ): String {
-        val screenshot = captureScreen() ?: return ""
-        val targetBitmap = if (region != null) {
-            try {
-                Bitmap.createBitmap(screenshot, region.x, region.y, region.width, region.height)
-            } catch (e: Exception) {
-                screenshot.recycle()
-                return ""
-            }
-        } else {
-            screenshot
-        }
-        screenshot.recycle()
-
-        // ========== 新增：图像预处理 ==========
-        val preprocessed = preprocessForOcr(targetBitmap)
-        // =====================================
-
-        val text = OcrHelper.recognizeText(preprocessed)
-        preprocessed.recycle()  // 如果是新 Bitmap，记得回收
-        return text
-    }
-
-    /**
-     * OCR 图像预处理：灰度化 + 自适应二值化 + 降噪
-     */
-    private fun preprocessForOcr(bitmap: Bitmap): Bitmap {
-        val mat = Mat()
-        Utils.bitmapToMat(bitmap, mat)
-
-        // 1. 灰度化
-        val gray = Mat()
-        Imgproc.cvtColor(mat, gray, Imgproc.COLOR_RGBA2GRAY)
-
-        // 2. 🔥 灰度反转（白色数字变黑，背景变白）
-        val inverted = Mat()
-        Core.bitwise_not(gray, inverted)
-
-        // 3. 自适应二值化
-        val binary = Mat()
-        Imgproc.adaptiveThreshold(
-            inverted, binary,
-            255.0,
-            Imgproc.ADAPTIVE_THRESH_GAUSSIAN_C,
-            Imgproc.THRESH_BINARY,
-            15,    // 块大小
-            5.0    // 常量
-        )
-
-        // 4. 降噪
-        val denoised = Mat()
-        Imgproc.medianBlur(binary, denoised, 3)
-
-        val resultBitmap = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
-        Utils.matToBitmap(denoised, resultBitmap)
-
-        mat.release()
-        gray.release()
-        inverted.release()
-        binary.release()
-        denoised.release()
-
-        return resultBitmap
-    }
-
-
     /**
      * 进入滑动到底部
      */
@@ -2003,6 +1894,9 @@ abstract class BasePage(
         Log.w(TAG, "⏰ 超时：未能识别到模板或点击失败")
         return false
     }
+
+
+
 
 
 }

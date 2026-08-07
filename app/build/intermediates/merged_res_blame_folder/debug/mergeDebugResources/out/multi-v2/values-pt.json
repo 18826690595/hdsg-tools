@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.gameauto.app-mergeDebugResources-40:/values-pt/values-pt.xml",
+            "outputFile": "com.gameauto.app-mergeDebugResources-42:/values-pt/values-pt.xml",
             "map": [
                 {
                     "source": "C:\\Users\\Administrator\\.gradle\\caches\\8.13\\transforms\\1be4fe473a74a8a4ae94482dd020fd37\\transformed\\core-1.12.0\\res\\values-pt\\values-pt.xml",

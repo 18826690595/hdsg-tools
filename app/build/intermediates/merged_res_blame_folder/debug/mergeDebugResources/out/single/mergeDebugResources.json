@@ -1,222 +1,218 @@
 [
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\layout_floating_button.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\layout\\floating_button.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_bg_control_panel.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/bg_control_panel.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_play.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_play.xml"
+        "merged": "com.gameauto.app-debug-44:/layout-sw600dp_dialog_add_account.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout-sw600dp/dialog_add_account.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_log.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_log.xml"
+        "merged": "com.gameauto.app-debug-44:/menu_menu_log.xml.flat",
+        "source": "com.gameauto.app-main-46:/menu/menu_log.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\xml_accessibility_service_config.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\xml\\accessibility_service_config.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_launcher_foreground.png.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_launcher_foreground.png"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_info.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_info.xml"
+        "merged": "com.gameauto.app-debug-44:/layout_item_account.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout/item_account.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_bg_control_panel.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\bg_control_panel.xml"
+        "merged": "com.gameauto.app-debug-44:/mipmap-xxxhdpi_ic_floating.png.flat",
+        "source": "com.gameauto.app-main-46:/mipmap-xxxhdpi/ic_floating.png"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\layout_item_account.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\layout\\item_account.xml"
+        "merged": "com.gameauto.app-debug-44:/layout_item_task.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout/item_task.xml"
     },
     {
-        "merged": "com.gameauto.app-debug-42:/layout-land_dialog_add_account.xml.flat",
-        "source": "com.gameauto.app-main-44:/layout-land/dialog_add_account.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_daily.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_daily.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\menu_menu_log.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\menu\\menu_log.xml"
+        "merged": "com.gameauto.app-debug-44:/layout_floating_control_panel.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout/floating_control_panel.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_bg_button_outline.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\bg_button_outline.xml"
+        "merged": "com.gameauto.app-debug-44:/layout_item_dungeon.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout/item_dungeon.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\mipmap-mdpi_ic_floating.png.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\mipmap-mdpi\\ic_floating.png"
+        "merged": "com.gameauto.app-debug-44:/layout-land_dialog_add_account.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout-land/dialog_add_account.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_add.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_add.xml"
+        "merged": "com.gameauto.app-debug-44:/layout_activity_debug.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout/activity_debug.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\layout_activity_debug.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\layout\\activity_debug.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_bg_order_circle.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/bg_order_circle.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_bg_floating_button.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\bg_floating_button.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_arrow_right.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_arrow_right.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_edit.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_edit.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_bg_button_circle_orange.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/bg_button_circle_orange.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\layout_activity_settings.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\layout\\activity_settings.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_settings.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_settings.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\layout_dialog_add_account.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\layout\\dialog_add_account.xml"
+        "merged": "com.gameauto.app-debug-44:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.gameauto.app-main-46:/mipmap-anydpi-v26/ic_launcher.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_bg_button_outline_white.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\bg_button_outline_white.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_add.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_add.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\mipmap-hdpi_ic_floating.png.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\mipmap-hdpi\\ic_floating.png"
+        "merged": "com.gameauto.app-debug-44:/menu_menu_main.xml.flat",
+        "source": "com.gameauto.app-main-46:/menu/menu_main.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\layout_item_log.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\layout\\item_log.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_floating.png.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_floating.png"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_stop_loop.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_stop_loop.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_info.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_info.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_stop.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_stop.xml"
+        "merged": "com.gameauto.app-debug-44:/mipmap-mdpi_ic_floating.png.flat",
+        "source": "com.gameauto.app-main-46:/mipmap-mdpi/ic_floating.png"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_arrow_right.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_arrow_right.xml"
+        "merged": "com.gameauto.app-debug-44:/layout_activity_main.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout/activity_main.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\layout_activity_log.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\layout\\activity_log.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_bg_button_circle_red.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/bg_button_circle_red.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_daily.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_daily.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_play.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_play.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_settings.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_settings.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_account.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_account.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\mipmap-anydpi-v26_ic_launcher_round.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\mipmap-anydpi-v26\\ic_launcher_round.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_debug.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_debug.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_menu.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_menu.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_activity.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_activity.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_activity.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_activity.xml"
+        "merged": "com.gameauto.app-debug-44:/mipmap-xxhdpi_ic_floating.png.flat",
+        "source": "com.gameauto.app-main-46:/mipmap-xxhdpi/ic_floating.png"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\layout_floating_control_panel.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\layout\\floating_control_panel.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_bg_button_outline_white.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/bg_button_outline_white.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_bg_button_circle_orange.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\bg_button_circle_orange.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_bg_button_outline.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/bg_button_outline.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_bg_button_circle.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\bg_button_circle.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_back.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_back.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_bg_button_circle_gray.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\bg_button_circle_gray.xml"
+        "merged": "com.gameauto.app-debug-44:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.gameauto.app-main-46:/mipmap-anydpi-v26/ic_launcher_round.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_debug.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_debug.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_bg_button_circle.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/bg_button_circle.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\mipmap-xxhdpi_ic_floating.png.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\mipmap-xxhdpi\\ic_floating.png"
+        "merged": "com.gameauto.app-debug-44:/layout_activity_settings.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout/activity_settings.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\menu_menu_main.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\menu\\menu_main.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_stop_loop.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_stop_loop.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\mipmap-xxxhdpi_ic_floating.png.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\mipmap-xxxhdpi\\ic_floating.png"
+        "merged": "com.gameauto.app-debug-44:/drawable_bg_floating_button.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/bg_floating_button.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_refresh.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_refresh.xml"
+        "merged": "com.gameauto.app-debug-44:/layout_activity_log.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout/activity_log.xml"
     },
     {
-        "merged": "com.gameauto.app-debug-42:/layout-sw600dp_dialog_add_account.xml.flat",
-        "source": "com.gameauto.app-main-44:/layout-sw600dp/dialog_add_account.xml"
+        "merged": "com.gameauto.app-debug-44:/layout_floating_config_dialog.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout/floating_config_dialog.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\layout_activity_main.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\layout\\activity_main.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_delete.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_delete.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_delete.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_delete.xml"
+        "merged": "com.gameauto.app-debug-44:/xml_accessibility_service_config.xml.flat",
+        "source": "com.gameauto.app-main-46:/xml/accessibility_service_config.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\mipmap-xhdpi_ic_floating.png.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\mipmap-xhdpi\\ic_floating.png"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_stop.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_stop.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_account.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_account.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_menu.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_menu.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_launcher_foreground.png.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_launcher_foreground.png"
+        "merged": "com.gameauto.app-debug-44:/mipmap-hdpi_ic_floating.png.flat",
+        "source": "com.gameauto.app-main-46:/mipmap-hdpi/ic_floating.png"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_back.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_back.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_refresh.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_refresh.xml"
     },
     {
-        "merged": "com.gameauto.app-debug-42:/layout_dialog_add_account.xml.flat",
-        "source": "com.gameauto.app-main-44:/layout/dialog_add_account.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_log.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_log.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_spinner_background.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\spinner_background.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_ic_edit.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/ic_edit.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\layout_item_task.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\layout\\item_task.xml"
+        "merged": "com.gameauto.app-debug-44:/layout_floating_button.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout/floating_button.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_bg_button_circle_red.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\bg_button_circle_red.xml"
+        "merged": "com.gameauto.app-debug-44:/layout_dialog_add_account.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout/dialog_add_account.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_ic_floating.png.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\ic_floating.png"
+        "merged": "com.gameauto.app-debug-44:/layout_item_log.xml.flat",
+        "source": "com.gameauto.app-main-46:/layout/item_log.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_bg_order_circle.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\bg_order_circle.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_bg_button_circle_gray.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/bg_button_circle_gray.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\layout_item_dungeon.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\layout\\item_dungeon.xml"
+        "merged": "com.gameauto.app-debug-44:/mipmap-xhdpi_ic_floating.png.flat",
+        "source": "com.gameauto.app-main-46:/mipmap-xhdpi/ic_floating.png"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\mipmap-anydpi-v26_ic_launcher.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\mipmap-anydpi-v26\\ic_launcher.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_spinner_background.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/spinner_background.xml"
     },
     {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\drawable_bg_edit_text.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\drawable\\bg_edit_text.xml"
-    },
-    {
-        "merged": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-debug-42:\\layout_floating_config_dialog.xml.flat",
-        "source": "C:\\Users\\Administrator\\.gradle\\daemon\\8.13\\com.gameauto.app-main-44:\\layout\\floating_config_dialog.xml"
+        "merged": "com.gameauto.app-debug-44:/drawable_bg_edit_text.xml.flat",
+        "source": "com.gameauto.app-main-46:/drawable/bg_edit_text.xml"
     }
 ]

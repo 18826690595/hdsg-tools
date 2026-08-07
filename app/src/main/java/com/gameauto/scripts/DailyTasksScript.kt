@@ -156,7 +156,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
     }
     
     /**
-     * 领取挂机收益
+     * 征战领取挂机收益
      */
     private suspend fun runIdleRewardTask(): Boolean {
         return try {
@@ -167,13 +167,12 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             }
 
             // 领取挂机收益
-            ConquestPage.doRevenue()
+
+            ConquestPage.doDispatchsOptimized()
 
 
             // 任务派遣
             ConquestPage.doDispatch()
-            // 返回上一页
-            ConquestPage.goOpencvBack()
 
 
 

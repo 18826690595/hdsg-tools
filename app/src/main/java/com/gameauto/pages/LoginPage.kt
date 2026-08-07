@@ -6,6 +6,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
 import com.gameauto.utils.ImageUtilsOpencv
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * 登录页面对象
@@ -437,10 +438,11 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         if (clickedOld){
             Log.w(TAG, "原生识别点击进入游戏成功")
             return true
+        }else{
+            Log.w(TAG, "坐标点击进入游戏")
+            tapPercent(0.5f, 0.78f)
+            return true
         }
-        Log.w(TAG, "坐标点击进入游戏")
-        tapPercent(0.5f, 0.78f)
-        return true
     }
 
     /**
@@ -520,13 +522,12 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         service.sendStatusUpdate("步骤7/7: 点击进入游戏...")
         Log.d(TAG, "========== 点击进入游戏 ==========")
 
-        repeat(2) { index ->
-            if (clickEnterGame()) {
-                Log.d(TAG, "========== 登录流程完成 ==========")
-                delay(3000)
-                return true
-            }
+
+        if (clickEnterGame()) {
+            Log.d(TAG, "========== 登录流程完成 ==========")
+            delay(3000)
         }
+
 
         return true
 

@@ -66,6 +66,9 @@ class GameAccessibilityService : AccessibilityService() {
     // 待执行任务列表
     private var pendingDailyTasks: List<TaskItem> = emptyList()
     private var pendingActivityTasks: List<TaskItem> = emptyList()
+
+
+    private var taskRunner: TaskRunner? = null
     
     /**
      * 获取脚本运行状态
@@ -142,7 +145,8 @@ class GameAccessibilityService : AccessibilityService() {
                     stopExecution()
                 }
                 Constants.ACTION_STOP_LOOP -> {
-                    stopLoop()
+                    Log.d(TAG, "收到停止循环指令，统一停止脚本")
+                    stopExecution()
                 }
             }
         }
@@ -200,27 +204,24 @@ class GameAccessibilityService : AccessibilityService() {
         runMode: String = Constants.MODE_FREE
     ) {
         if (isRunning) {
-            return  // 已经在运行
+            return
         }
-        
+
         isRunning = true
         completedTasks = 0
-        
-        // 构建任务列表
+
         pendingDailyTasks = dailyTaskIds.mapNotNull { id ->
             com.gameauto.model.DailyTasks.getTaskById(id)
         }
         pendingActivityTasks = activityIds.mapNotNull { id ->
             com.gameauto.model.ActivityTasks.getTaskById(id)
         }
-        
+
         totalTasks = pendingDailyTasks.size + pendingActivityTasks.size
-        
-        // 决定运行模式
+
         val hasDungeon = dungeonConfigs.isNotEmpty()
         val hasDailyActivity = dailyTaskIds.isNotEmpty() || activityIds.isNotEmpty()
-        
-        // 发送状态更新
+
         val modeText = if (hasDungeon) {
             "副本挑战模式"
         } else if (isLoopRun) {
@@ -229,9 +230,9 @@ class GameAccessibilityService : AccessibilityService() {
             "单次运行"
         }
         sendStatusUpdate("准备执行任务 [$modeText]")
-        
-        // 使用 TaskRunner 执行
-            val taskRunner = TaskRunner(this)
+
+        // ✅ 关键修复：赋值给类成员变量
+        taskRunner = TaskRunner(this)
         val taskConfig = TaskRunner.TaskConfig(
             mode = if (hasDungeon) TaskRunner.RunMode.DUNGEON else TaskRunner.RunMode.DAILY_ACTIVITY,
             dailyTaskIds = dailyTaskIds.toList(),
@@ -242,9 +243,9 @@ class GameAccessibilityService : AccessibilityService() {
             loopIntervalSeconds = loopInterval,
             runMode = runMode
         )
-        
+
         serviceScope.launch {
-            taskRunner.run(taskConfig)
+            taskRunner?.run(taskConfig)
         }
     }
 
@@ -252,23 +253,21 @@ class GameAccessibilityService : AccessibilityService() {
      * 停止执行任务
      */
     private fun stopExecution() {
+        Log.d(TAG, "🚨 stopExecution 被调用")
         isRunning = false
         currentTask = null
-        
-        // 停止循环
-        TaskRunner.stopLoop()
-        
-        // 发送状态更新
+        taskRunner?.stop()
+        taskRunner = null
         sendStatusUpdate("已停止")
     }
     
     /**
      * 停止循环运行
      */
-    private fun stopLoop() {
-        TaskRunner.stopLoop()
-        sendStatusUpdate("循环已停止，当前任务继续执行")
-    }
+//    private fun stopLoop() {
+//        TaskRunner.stopLoop()
+//        sendStatusUpdate("循环已停止，当前任务继续执行")
+//    }
 
     /**
      * 执行任务序列

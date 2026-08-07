@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.gameauto.app-mergeDebugResources-40:/values-w400dp-port-v13/values-w400dp-port-v13.xml",
+            "outputFile": "com.gameauto.app-mergeDebugResources-42:/values-w400dp-port-v13/values-w400dp-port-v13.xml",
             "map": [
                 {
                     "source": "C:\\Users\\Administrator\\.gradle\\caches\\8.13\\transforms\\a5f19de526418a5266641c0d0628a68c\\transformed\\material-1.11.0\\res\\values-w400dp-port-v13\\values-w400dp-port-v13.xml",
