@@ -115,7 +115,14 @@ class TaskRunner(private val service: GameAccessibilityService) {
         service.updateStatus("准备游戏...")
         service.log("开始执行任务, 模式: ${config.mode}, 运行模式: ${config.runMode}")
 
-        if (!prepareGame(config = config)) {
+        // 根据运行模式决定准备方式
+        val prepareSuccess = if (config.runMode == Constants.MODE_FREE) {
+            prepareGameForFreeMode()
+        } else {
+            prepareGame(config = config)
+        }
+
+        if (!prepareSuccess) {
             service.log("游戏准备失败，任务终止")
             service.updateStatus("游戏未就绪")
             return
@@ -192,15 +199,22 @@ class TaskRunner(private val service: GameAccessibilityService) {
             service.log("多账号循环运行结束，共执行 ${loopCount.get()} 轮")
 
         } else {
-            service.log("========== 开始单账号循环挂机 ==========")
-            service.log("循环间隔 ${config.loopIntervalSeconds} 秒")
+            service.log("========== 开始循环挂机 ==========")
+            service.log("运行模式: ${config.runMode}, 循环间隔 ${config.loopIntervalSeconds} 秒")
 
             while (isRunning.get() && isLoopRunning.get() && globalLoopRunning.get()) {
                 coroutineContext.ensureActive()
                 val currentLoop = loopCount.incrementAndGet()
                 service.log("开始第 ${currentLoop} 次循环执行")
 
-                if (!prepareGame(config = config)) {
+                // 根据运行模式决定准备方式
+                val prepareSuccess = if (config.runMode == Constants.MODE_FREE) {
+                    prepareGameForFreeMode()
+                } else {
+                    prepareGame(config = config)
+                }
+
+                if (!prepareSuccess) {
                     service.log("❌ 游戏准备失败")
                     break
                 }
@@ -221,12 +235,77 @@ class TaskRunner(private val service: GameAccessibilityService) {
                 safeDelay(config.loopIntervalSeconds * 1000L)
             }
 
-            service.log("单账号循环运行结束，共执行 ${loopCount.get()} 次")
+            service.log("循环运行结束，共执行 ${loopCount.get()} 次")
         }
     }
 
     /**
-     * 准备游戏环境 - 只保留这一个版本
+     * 自由模式：仅检查游戏是否在前台，不执行任何登录/重启操作
+     * 用户需手动登录并进入游戏主界面
+     */
+    private suspend fun prepareGameForFreeMode(): Boolean {
+        service.log("自由模式：检查游戏状态...")
+
+        // 检查游戏是否安装
+        if (!service.isGameInstalled()) {
+            service.log("❌ 游戏未安装: ${Constants.GAME_PACKAGE_NAME}")
+            service.showToast("游戏未安装，请先安装游戏")
+            return false
+        }
+
+        // 如果游戏未运行，尝试启动
+        if (!service.isGameRunning()) {
+            service.log("游戏未运行，尝试启动...")
+            service.updateStatus("启动游戏...")
+            if (!service.launchGame()) {
+                service.log("❌ 启动游戏失败")
+                service.showToast("启动游戏失败")
+                return false
+            }
+            // 给游戏启动留时间，但不等登录
+            service.log("等待游戏加载...")
+            delay(5000)
+        } else {
+            service.log("游戏已在运行")
+            // 确保游戏在前台
+            service.launchGame()
+            delay(1000)
+        }
+
+        service.log("自由模式：请确保已手动登录并进入游戏主界面")
+        service.showToast("请手动登录并进入游戏主界面")
+
+        // 等待用户手动进入首页，超时时间120秒
+        service.updateStatus("等待手动进入游戏...")
+        var waited = 0
+        val maxWait = 120000 // 2分钟
+        val checkInterval = 2000
+        var homeReady = false
+        while (waited < maxWait && isRunning.get()) {
+            if (homePage.isCurrentPage()) {
+                homeReady = true
+                service.log("✅ 已检测到游戏主界面")
+                break
+            }
+            delay(checkInterval.toLong())
+            waited += checkInterval
+            service.updateStatus("等待手动进入游戏... (${waited / 1000}s)")
+        }
+
+        if (!homeReady) {
+            service.log("⚠️ 等待进入游戏超时，请确认已手动进入主界面")
+            service.showToast("等待超时，请确认已进入游戏主界面")
+            // 返回true继续执行，让用户自行决定
+            service.log("⚠️ 将尝试继续执行任务，如不在主界面可能导致异常")
+            return true
+        }
+
+        service.log("✅ 自由模式准备就绪")
+        return true
+    }
+
+    /**
+     * 准备游戏环境 - 自动登录模式
      */
     private suspend fun prepareGame(
         needLogin: Boolean = true,
@@ -433,10 +512,9 @@ class TaskRunner(private val service: GameAccessibilityService) {
             service.log("账号 ${account.username} 执行${if (success) "成功 ✅" else "失败 ❌"}")
 
             if (index < enabledAccounts.size - 1) {
-                val waitTime = config.loopIntervalSeconds
-                service.log("等待 ${waitTime} 秒后切换到下一个账号...")
-                service.updateStatus("等待切换到下一个账号 (${waitTime}秒)")
-                safeDelay(waitTime * 1L)
+                service.log("等待 3 秒后切换到下一个账号...")
+                service.updateStatus("等待切换到下一个账号 (3秒)")
+                delay(3000)
             }
         }
 

@@ -100,7 +100,7 @@ class BoGuPage(service: GameAccessibilityService) : BasePage(service) {
     /**
      * 切换到寻经问道
      */
-    suspend fun goReason(): Boolean {
+    suspend fun goReason(): ActivityPage? {
         Log.d(TAG, "切换到寻经问道")
         delay(500)
 
@@ -114,10 +114,10 @@ class BoGuPage(service: GameAccessibilityService) : BasePage(service) {
             Log.w(TAG, "切换到寻经问道 成功")
             delay(1000)
 
-            return true
+            return ActivityPage(service)
         }
         Log.w(TAG, "切换到寻经问道 失败")
-        return false
+        return null
     }
 
 

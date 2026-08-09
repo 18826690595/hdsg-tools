@@ -109,7 +109,7 @@ object ActivityTasks {
                 TaskSubOption("free", "免费奖励"),
                 TaskSubOption("yuanbao", "元宝奖励")
             )),
-        TaskItem("dihun", "帝魂帝尊", TaskCategory.ACTIVITY, false, "", 2,
+        TaskItem("DiHun", "帝魂帝尊", TaskCategory.ACTIVITY, false, "", 2,
             subOptions = listOf(
                 TaskSubOption("free", "免费奖励"),
                 TaskSubOption("yuanbao", "元宝奖励")
@@ -141,7 +141,7 @@ object ActivityTasks {
                 TaskSubOption("challenge_reward", "领取挑战奖励"),
                 TaskSubOption("daily_reward", "领取每日奖励")
             )),
-        TaskItem("huangbang", "奋揭皇榜", TaskCategory.ACTIVITY, false, "", 9,
+        TaskItem("RoyalDecree", "奋揭皇榜", TaskCategory.ACTIVITY, false, "", 9,
             subOptions = listOf(
                 TaskSubOption("free", "免费奖励")
             )),

@@ -23,6 +23,8 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
 
         // 跳过战斗
         private const val TEMPLATE_SKIP = "templates/battle_page/skip.png"
+        // 一键上阵
+        private const val TEMPLATE_DEPLOYMENT = "templates/battle_page/Deployment.png"
 
         // ==================== 区域常量 ====================
 
@@ -73,6 +75,29 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
         }
         return false
     }
+
+
+    /**
+     * 一键上阵
+     */
+    suspend fun goDeployment(): Boolean {
+        Log.d(TAG, "一键上阵")
+
+        // 点击出战按钮
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_DEPLOYMENT,
+            region = null,
+            threshold = 0.8f
+        )
+        if (clicked) {
+            Log.d(TAG, "✅ 点击一键上阵成功")
+            delay(500)
+            return true
+        }
+        Log.w(TAG, "一键上阵失败")
+        return false
+    }
+
 
 
 

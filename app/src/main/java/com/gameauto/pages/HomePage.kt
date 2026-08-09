@@ -37,6 +37,10 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
         // 神魔入口
         const val HOME_PAGE_DEMON = "templates/home_page/demon.png"
+        // 帝魂入口
+        const val HOME_PAGE_DI_HUN = "templates/home_page/diHun.png"
+        // 皇榜
+        const val HOME_PAGE_ROYAL_DECREE = "templates/home_page/royalDecree.png"
 
         // 入口Conquest
         const val HOME_CONQUEST = "templates/home_page/conquest.png"
@@ -614,7 +618,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
 
     // 神魔活动入口
-    suspend fun enterDemonActivity(): ShenmoPage? {
+    suspend fun enterDemonActivity(): ActivityPage? {
         if (!goHomeFast()) {
             Log.w(TAG, "无法回到首页")
             return null
@@ -631,14 +635,62 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         if (clickButtonIcon) {
             Log.d(TAG, "✅ 通过图像识别点击神魔活动入口")
             delay(1000)
-            return ShenmoPage(service)
+            return ActivityPage(service)
+        }
+        return null
+    }
+
+
+    // 帝魂活动入口
+    suspend fun enterDiHunActivity(): ActivityPage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "无法回到首页")
+            return null
+        }
+        delay(300)
+
+        // 识别点击帝魂
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_PAGE_DI_HUN,
+            region = DEMON_REGION,
+            threshold = 0.8f
+        )
+
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击 帝魂 活动入口")
+            delay(1000)
+            return ActivityPage(service)
+        }
+        return null
+    }
+
+
+    // 皇榜活动入口
+    suspend fun enterRoyalDecree(): RoyalDecreePage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "无法回到首页")
+            return null
+        }
+        delay(300)
+
+        // 识别点击皇榜
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_PAGE_ROYAL_DECREE,
+            region = DEMON_REGION,
+            threshold = 0.8f
+        )
+
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击 皇榜 活动入口")
+            delay(1000)
+            return RoyalDecreePage(service)
         }
         return null
     }
 
 
     // 天降鸿运活动入口
-    suspend fun enterFortuneEvent(): FortuneEventPage? {
+    suspend fun enterFortuneEvent(): ActivityPage? {
         if (!goHomeFast()) {
             Log.w(TAG, "天降鸿运活动入口")
             return null
@@ -655,7 +707,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         if (clickButtonIcon) {
             Log.d(TAG, "✅ 通过图像识别点击天降鸿运活动入口")
             delay(1500)
-            return FortuneEventPage(service)
+            return ActivityPage(service)
         }
         return null
     }

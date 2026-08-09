@@ -43,12 +43,7 @@ abstract class BasePage(
         // 获得奖励
         private const val TEMPLATE_ACQUIRE = "templates/BasePage/Acquire.png"
 
-        // 免费购买
-        private const val TEMPLATE_FREE = "templates/ActivityPage/free.png"
-        // 礼包
-        private const val TEMPLATE_GIFT = "templates/ActivityPage/gift.png"
-        // 元宝购买
-        private const val TEMPLATE_SYCEE = "templates/ActivityPage/sycee.png"
+
 
     }
 
@@ -1639,74 +1634,7 @@ abstract class BasePage(
     }
 
 
-    /**
-     * 点击礼包
-     */
-    suspend fun getGift(): Boolean {
-        Log.d(ActivityPage.TAG, "点击礼包")
 
-        // 点击礼包
-        val clicked = clickImageOpencv(
-            templateFileName = TEMPLATE_GIFT,
-            region = null,
-            threshold = 0.7f
-        )
-        if (clicked) {
-            Log.d(ActivityPage.TAG, "✅ 点击礼包 成功")
-            delay(1000)
-            return true
-        }
-        Log.d(ActivityPage.TAG, "❌ 点击礼包 失败")
-        return false
-    }
-
-
-    /**
-     * 免费购买
-     */
-    suspend fun getFree(): Boolean {
-        Log.d(ActivityPage.TAG, "免费购买")
-
-        // 点击礼包
-        val clicked = clickImageOpencv(
-            templateFileName = TEMPLATE_FREE,
-            region = null,
-            threshold = 0.8f
-        )
-        if (clicked) {
-            Log.d(ActivityPage.TAG, "✅ 免费购买 成功")
-            delay(1000)
-            return true
-        }
-        Log.d(ActivityPage.TAG, "❌ 免费购买 失败")
-        return false
-    }
-
-    /**
-     * 元宝购买
-     */
-    suspend fun getSycee(): Boolean {
-        Log.d(ActivityPage.TAG, "元宝购买")
-
-        // 点击礼包
-        val clicked = clickImageOpencv(
-            templateFileName = TEMPLATE_SYCEE,
-            region = null,
-            threshold = 0.8f
-        )
-        if (clicked) {
-            Log.d(ActivityPage.TAG, "✅ 元宝购买 成功")
-            delay(1000)
-            return true
-        }
-        Log.d(ActivityPage.TAG, "❌ 免费购买 失败")
-        return false
-    }
-
-
-
-
-    // BasePage.kt
     /**
      * 获取模板图片在屏幕上的位置（不点击）
      * @param templateFileName 模板文件名

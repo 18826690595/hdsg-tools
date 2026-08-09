@@ -14,7 +14,22 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         // 切换到傲世神魔
-        private const val TEMPLATE_SHEN_MO = "templates/ShenmoPage/Shenmo.png"
+        private const val TEMPLATE_SHEN_MO = "templates/ActivityPage/Shenmo.png"
+        // 切换到帝魂
+        private const val TEMPLATE_DI_HUN = "templates/ActivityPage/diHun.png"
+        // 关闭购买弹窗
+        private const val TEMPLATE_SHEN_MO_CLOSE = "templates/ActivityPage/Close.png"
+
+        // 元宝购买
+        private const val TEMPLATE_SYCEE_BUY = "templates/ActivityPage/syceeBuy.png"
+
+
+        // 免费购买
+        private const val TEMPLATE_FREE = "templates/ActivityPage/free.png"
+        // 礼包
+        private const val TEMPLATE_GIFT = "templates/ActivityPage/gift.png"
+        // 元宝购买
+        private const val TEMPLATE_SYCEE = "templates/ActivityPage/sycee.png"
 
 
 
@@ -274,6 +289,99 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
     }
 
 
+    /**
+     * 点击礼包
+     */
+    suspend fun getGift(): Boolean {
+        Log.d(ActivityPage.TAG, "点击礼包")
+
+        // 点击礼包
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_GIFT,
+            region = null,
+            threshold = 0.7f
+        )
+        if (clicked) {
+            Log.d(ActivityPage.TAG, "✅ 点击礼包 成功")
+            delay(1000)
+            return true
+        }
+        Log.d(ActivityPage.TAG, "❌ 点击礼包 失败")
+        return false
+    }
+
+
+    /**
+     * 免费购买
+     */
+    suspend fun getFree(): Boolean {
+        Log.d(TAG, "免费购买")
+
+        // 点击礼包
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_FREE,
+            region = null,
+            threshold = 0.8f
+        )
+        if (clicked) {
+            Log.d(TAG, "✅ 免费购买 成功")
+            delay(800)
+            return true
+        }
+        Log.d(TAG, "❌ 免费购买 失败")
+        return false
+    }
+
+    /**
+     * 元宝购买
+     */
+    suspend fun getSycee(): Boolean {
+        Log.d(ActivityPage.TAG, "元宝购买")
+
+        // 点击礼包
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_SYCEE,
+            region = null,
+            threshold = 0.8f
+        )
+        if (clicked) {
+            Log.d(ActivityPage.TAG, "✅ 元宝购买 成功")
+            delay(800)
+            return true
+        }
+        Log.d(ActivityPage.TAG, "❌ 免费购买 失败")
+        return false
+    }
+
+
+
+
+
+
+    /**
+     * 鸿运元宝购买
+     */
+    suspend fun goSyceeBuy(): Boolean {
+        Log.d(TAG, "鸿运元宝购买")
+
+        // 点击鸿运元宝购买
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_SYCEE_BUY,
+            region = null,
+            threshold = 0.8f
+        )
+        if (clicked) {
+            Log.d(TAG, "✅ 鸿运元宝购买 成功")
+            delay(800)
+            return true
+
+        }
+        Log.w(TAG, "鸿运元宝购买 失败")
+        return false
+    }
+
+
+
 
 
     /**
@@ -290,10 +398,55 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 切换到傲世神魔 成功")
-            delay(1000)
+            delay(800)
             return true
         }
         Log.w(TAG, "切换到傲世神魔 失败")
+        return false
+    }
+
+
+    /**
+     * 切换到帝魂
+     */
+    suspend fun goDiHun(): Boolean {
+        Log.d(TAG, "切换到帝魂")
+
+        // 点击帝魂
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_DI_HUN,
+            region = null,
+            threshold = 0.9f
+        )
+        if (clicked) {
+            Log.d(TAG, "✅ 切换到帝魂 成功")
+            delay(800)
+            return true
+        }
+        Log.w(TAG, "切换到帝魂 失败")
+        return false
+    }
+
+
+    /**
+     * 关闭购买弹窗
+     */
+    suspend fun goCloseBuy(): Boolean {
+        Log.d(TAG, "关闭购买弹窗")
+
+        // 点击关闭购买弹窗
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_SHEN_MO_CLOSE,
+            region = null,
+            threshold = 0.9f
+        )
+        if (clicked) {
+            Log.d(TAG, "✅ 关闭购买弹窗 成功")
+            delay(1000)
+            return true
+
+        }
+        Log.w(TAG, "关闭购买弹窗 失败")
         return false
     }
 

@@ -74,7 +74,7 @@ class MythicalPage(service: GameAccessibilityService) : BasePage(service) {
     /**
      * 切换到神兽降世
      */
-    suspend fun goDivineBeastArrival(): Boolean {
+    suspend fun goDivineBeastArrival(): ActivityPage? {
         Log.d(TAG, "切换到神兽降世")
 
         // 切换到神兽降世
@@ -86,10 +86,10 @@ class MythicalPage(service: GameAccessibilityService) : BasePage(service) {
         if (clicked) {
             Log.d(TAG, "✅ 切换到神兽降世 成功")
             delay(1000)
-            return true
+            return ActivityPage(service)
         }
         Log.w(TAG, "切换到神兽降世 失败")
-        return false
+        return null
     }
 
 

@@ -54,29 +54,23 @@ class DungeonScript(private val service: GameAccessibilityService) {
 
         for ((dungeonId, count) in dungeonConfigs) {
             val validCount = count.coerceAtLeast(1)  // 确保次数至少为1
-//            val success = runDungeon(dungeonId, validCount)
-//            results[dungeonId] = success
+            val success = runDungeon(dungeonId, validCount)
+            results[dungeonId] = success
         }
 
         return results
     }
     
-//    /**
-//     * 执行单个副本挑战
-//     * @param dungeonId 副本ID
-//     * @param count 挑战次数
-//     */
-//    private suspend fun runDungeon(dungeonId: String, count: Int): Boolean {
-//        return withContext(Dispatchers.IO) {
-//            try {
-//                // 根据 ID 获取 DungeonType
-//                val dungeonType = DungeonPage.getDungeonTypeById(dungeonId)
-//                if (dungeonType == null) {
-//                    service.log("未知副本ID: $dungeonId")
-//                    return@withContext false
-//                }
-//
-//                when (dungeonId) {
+    /**
+     * 执行单个副本挑战
+     * @param dungeonId 副本ID
+     * @param count 挑战次数
+     */
+    private suspend fun runDungeon(dungeonId: String, count: Int): Boolean {
+        return withContext(Dispatchers.IO) {
+            try {
+
+                when (dungeonId) {
 //                    DungeonTypes.TOWER -> runTrialTower(count)
 //                    DungeonTypes.NIGHTMARE -> runNightmareTower(count)
 //                    DungeonTypes.FENGHUO -> runFenghuo(count)
@@ -85,21 +79,21 @@ class DungeonScript(private val service: GameAccessibilityService) {
 //                    DungeonTypes.GONGCHENG -> runGongcheng(count)
 //                    DungeonTypes.YUNMENG -> runYunmeng(count)
 //                    DungeonTypes.WANXIANG -> runWanxiang(count)
-//                    DungeonTypes.JIUZHOU -> runJiuzhou(count)
+                    DungeonTypes.JIUZHOU -> runJiuzhou(count)
 //                    DungeonTypes.DANQI -> runDanqi(count)
 //                    DungeonTypes.TUTU -> runTutu(count)
-//
-//                    else -> {
-//                        service.log("未知副本ID: $dungeonId")
-//                        false
-//                    }
-//                }
-//            } catch (e: Exception) {
-//                service.log("副本挑战失败: $dungeonId, ${e.message}")
-//                false
-//            }
-//        }
-//    }
+
+                    else -> {
+                        service.log("未知副本ID: $dungeonId")
+                        false
+                    }
+                }
+            } catch (e: Exception) {
+                service.log("副本挑战失败: $dungeonId, ${e.message}")
+                false
+            }
+        }
+    }
     
     // ==================== 具体副本方法 ====================
     
@@ -271,26 +265,48 @@ class DungeonScript(private val service: GameAccessibilityService) {
 //        }
 //    }
 //
-//    /**
-//     * 九州寰域挑战
-//     */
-//    private suspend fun runJiuzhou(count: Int): Boolean {
-//        return try {
-//            homePage.goHome()
-//            val dungeonPage = homePage.enterDungeon()
-//            val dungeonType = DungeonPage.getDungeonTypeById(DungeonTypes.JIUZHOU)!!
-//            if (!dungeonPage.enterDungeon(dungeonType)) {
-//                service.log("进入九州寰域失败")
-//                return false
-//            }
-//            val success = dungeonPage.doChallenge(count)
-//            dungeonPage.backToHome()
-//            success
-//        } catch (e: Exception) {
-//            service.log("九州寰域失败: ${e.message}")
-//            false
-//        }
-//    }
+    /**
+     * 九州寰域挑战
+     */
+    private suspend fun runJiuzhou(count: Int): Boolean {
+        return try {
+            // 每次循环都从首页重新进入
+            homePage.goHomeFast()
+            val outdoorPage = homePage.enterOutdoor()
+            if (outdoorPage == null) {
+                service.log("进入野外页面失败，停止循环")
+                return false
+            }
+            outdoorPage.gobottom()
+            val kyushuPage = outdoorPage.goKyushu()
+            if (kyushuPage == null) {
+                service.log("进入九州页面失败，停止循环")
+                return false
+            }
+
+
+            var successCount = 0
+            for (i in 1..count) {
+                service.log("九州寰域 第 $i/$count 次")
+
+
+                val battlePage = kyushuPage.goPK()
+                if (battlePage == null) {
+                    service.log("进入战斗页面失败，停止循环")
+                    break
+                }
+                battlePage.goDeployment()
+                battlePage.waitForFightEnd()
+                successCount++
+
+            }
+            service.log("九州寰域完成: 成功 $successCount/$count 次")
+            successCount == count  // 全部成功返回true
+        } catch (e: Exception) {
+            service.log("九州寰域失败: ${e.message}")
+            false
+        }
+    }
 //
 //    /**
 //     * 单骑救主挑战

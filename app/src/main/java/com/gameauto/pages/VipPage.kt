@@ -76,7 +76,7 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
 
         // 点击宝箱按钮
         val clicked = clickImageOpencv(
-            templateFileName = TEMPLATE_CLAIM,
+            templateFileName = TEMPLATE_CHEST_BTN,
             region = ALL_REGION,
             threshold = 0.8f
         )
@@ -86,7 +86,7 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
 
             // 点击领取按钮
             val confirm = clickImageOpencv(
-                templateFileName = TEMPLATE_CHEST_BTN,
+                templateFileName = TEMPLATE_CLAIM,
                 region = ALL_REGION,
                 threshold = 0.8f
             )
