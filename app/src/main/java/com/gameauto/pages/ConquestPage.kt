@@ -270,16 +270,13 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
             }
 
             // 3. 调用工具类全图匹配所有模板（支持一个模板匹配多个位置）
-            val allMatches = try {
-                ImageUtilsOpencv.findAllTemplateMatches(
-                    source = screenshot,
-                    templates = templateBitmaps,
-                    threshold = 0.95f
-                )
-            } finally {
-                // 释放模板 Bitmap
-                templateBitmaps.forEach { it.recycle() }
-            }
+            val allMatches = ImageUtilsOpencv.findAllTemplateMatches(
+                source = screenshot,
+                templates = templateBitmaps,
+                threshold = 0.95f,
+            )
+            // ⚠️ templateBitmaps 是 loadTemplate 返回的 copy() 副本，用完必须回收！
+            templateBitmaps.forEach { it.recycle() }
 
             if (allMatches.isEmpty()) {
                 Log.d(TAG, "❌ 没有更多匹配的任务")
@@ -379,7 +376,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
 
     // 体力溢出提示弹窗
     suspend fun doTips(): Boolean {
-        delay(1000)
 
         // 点击跳过提示
         val clicked = hasImageOpencv(
@@ -397,7 +393,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
             )
             if (clicked) {
                 Log.d(TAG, "✅ 体力溢出提示 成功")
-                delay(500)
                 // 点击确定
                 val clicked = clickImageOpencv(
                     templateFileName = TEMPLATE_CONFIRM,
@@ -406,7 +401,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
                 )
                 if (clicked) {
                     Log.d(TAG, "✅ 体力溢出提示 成功")
-                    delay(1000)
                     return true
 
                 }
@@ -417,7 +411,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
         Log.w(TAG, "未找到体力溢出提示")
         return false
     }
-
 
 
 
@@ -433,14 +426,12 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 关闭升级弹窗成功")
-            delay(1000)
             return true
 
         }
         Log.w(TAG, "未找到升级弹窗")
         return false
     }
-
 
 
 
@@ -456,7 +447,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 关闭挂机收益弹窗成功")
-            delay(1000)
             return true
 
         }
@@ -489,7 +479,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
                         Log.w(TAG, "体力不足结束派遣")
                         return false
                     }
-                    delay(500)
 
                     tapPercent(0.2f, 0.9f)
                     delay(300)
@@ -520,7 +509,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
             Log.w(TAG, "点击一键领取失败")
             return false
         }
-        delay(1000)
         goAcquire()
 
         return true
@@ -544,7 +532,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
             Log.w(TAG, "点击免费刷新失败")
             return false
         }
-        delay(1000)
 
         // 1. 刷新确定
         val clicked2 = clickImageOpencv(
@@ -557,11 +544,11 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
             Log.w(TAG, "点击刷新确定失败")
             return false
         }
-        delay(1000)
 
 
         return true
     }
+
 
 
     /**
@@ -580,7 +567,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
             Log.w(TAG, "点击刷新失败")
             return false
         }
-        delay(1000)
         // 1. 刷新确定
         val clicked2 = clickImageOpencv(
             templateFileName = TEMPLATE_YES,
@@ -592,13 +578,10 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
             Log.w(TAG, "点击刷新确定失败")
             return false
         }
-        delay(1000)
 
 
         return true
     }
-
-
 
 
 
@@ -618,7 +601,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
             Log.w(TAG, "点击派遣入口失败")
             return false
         }
-        delay(1000)
 
         // 2. 一键领取
         doFeceive()
@@ -639,10 +621,11 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
             }
             if (index < 2){
                 doFreeRefresh()
+                delay(500)
                 continue
             }
             doRefresh()
-            delay(1000)
+            delay(500)
         }
         // 返回上一页
         goOpencvBack()
@@ -666,7 +649,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 点击收益入口成功")
-            delay(1000)
 
             // 领取收益
             val clicked = clickImageOpencv(
@@ -678,7 +660,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
                 // 防止体力溢出弹窗
                 doTips()
                 Log.d(TAG, "✅ 点击领取收益成功")
-                delay(2000)
                 // 点击挂机收益窗口
                 doIdleRewards()
                 // 点击升级窗口
@@ -693,7 +674,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
             )
             if (clickedFast) {
                 Log.d(TAG, "✅ 点击 快速探采 成功")
-                delay(1000)
                 // 免费
                 val clickedFast = clickImageOpencv(
                     templateFileName = TEMPLATE_FREE_SWEEP,
@@ -705,7 +685,6 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
                     // 防止体力溢出弹窗
                     doTips()
                     Log.d(TAG, "✅ 点击 免费 成功")
-                    delay(2000)
                     // 点击挂机收益窗口
                     doIdleRewards()
                     // 点击升级窗口
@@ -724,13 +703,13 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
                         // 防止体力溢出弹窗
                         doTips()
                         Log.d(TAG, "✅ 点击 元宝 成功")
-                        delay(2000)
                         // 点击挂机收益窗口
                         doIdleRewards()
                         // 点击升级窗口
                         doPass()
                         tapPercent(0.93f, 0.03f)
                         tapPercent(0.93f, 0.03f)
+                        delay(500)
                     }else{
                         tapPercent(0.93f, 0.03f)
                         return true

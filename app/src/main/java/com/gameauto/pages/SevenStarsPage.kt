@@ -86,7 +86,6 @@ class SevenStarsPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 点击开始 成功")
-            delay(1000)
             return true
         }
         return false
@@ -107,7 +106,6 @@ class SevenStarsPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 点击勾选 成功")
-            delay(300)
             val confirm = clickImageOpencv(
                 templateFileName = TEMPLATE_SURE,
                 region = null,
@@ -116,7 +114,6 @@ class SevenStarsPage(service: GameAccessibilityService) : BasePage(service) {
 
             if (confirm) {
                 Log.d(TAG, "✅ 点击确定 成功")
-                delay(1000)
                 return true
             }
         }

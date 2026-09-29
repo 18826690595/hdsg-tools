@@ -82,7 +82,6 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 点击宝箱成功")
-            delay(1000)
 
             // 点击领取按钮
             val confirm = clickImageOpencv(
@@ -93,7 +92,6 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
 
             if (confirm) {
                 Log.d(TAG, "✅ 领取vip奖励成功")
-                delay(1000)
                 return true
             }
         }
@@ -106,11 +104,10 @@ class VipPage(service: GameAccessibilityService) : BasePage(service) {
 
         // 点击宝箱按钮
         tapPercent(0.92f, 0.23f)
-        delay(1000)
+        delay(300)
 
         // 点击领取按钮
         tapPercent(0.5f, 0.55f)
-        delay(300)
         Log.w(TAG, "领取vip奖励成功")
         return true
     }

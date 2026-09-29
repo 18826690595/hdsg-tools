@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">游戏自动化助手</string>
-    
+
+    <!-- 运行模式下拉选项 -->
+    <string-array name="run_mode_options">
+        <item>自由模式（手动登录）</item>
+        <item>多号模式（自动登录）</item>
+    </string-array>
+
     <!-- 菜单 -->
     <string name="menu_settings">设置</string>
     <string name="menu_about">关于作者</string>

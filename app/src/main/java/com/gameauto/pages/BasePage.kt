@@ -10,10 +10,13 @@ import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtils
 import com.gameauto.utils.ImageUtilsOpencv
 import kotlin.math.abs
-import org.opencv.android.Utils
-import org.opencv.core.Core
-import org.opencv.core.Mat
-import org.opencv.imgproc.Imgproc
+import android.graphics.Path
+import android.accessibilityservice.GestureDescription
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
+
 
 /**
  * 页面基类（Page Object 模式）
@@ -48,14 +51,14 @@ abstract class BasePage(
     }
 
     /**
-     * 等待指定时间
+     * 等待指定时间（协程版本，响应暂停 + 取消）
+     * 
+     * 每次 delay 前先检查暂停状态 — 暂停则挂起在这里等恢复。
+     * 暂停解除后继续等待剩余时间，确保从"当前任务节点"恢复执行。
      */
-    protected fun delay(milliseconds: Long = DEFAULT_DELAY) {
-        try {
-            Thread.sleep(milliseconds)
-        } catch (e: InterruptedException) {
-            Log.e(TAG, "等待被中断", e)
-        }
+    protected suspend fun delay(milliseconds: Long = DEFAULT_DELAY) {
+        service.waitIfScriptPaused()  // ← 暂停则挂起在这里
+        kotlinx.coroutines.delay(milliseconds)
     }
 
     /**
@@ -241,24 +244,18 @@ abstract class BasePage(
     protected fun clickByTemplateFile(templateFileName: String, threshold: Float = 0.8f): Boolean {
         val screen = captureScreen()
         if (screen == null) return false
-        
-        // 从 assets 加载模板
-        try {
-            val inputStream = service.assets.open(templateFileName)
-            val template = android.graphics.BitmapFactory.decodeStream(inputStream)
-            inputStream.close()
-            
-            if (template != null) {
-                val result = ImageUtils.findTemplateSmart(screen, template, threshold)
-                if (result != null) {
-                    return tap(result.x, result.y)
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "加载模板文件失败: $templateFileName", e)
+
+        val template = loadTemplate(templateFileName) ?: run { screen.recycle(); return false }
+
+        return try {
+            val result = ImageUtils.findTemplateSmart(screen, template, threshold)
+            if (result != null) {
+                tap(result.x, result.y)
+            } else false
+        } finally {
+            screen.recycle()
+            template.recycle()  // loadTemplate 返回 copy() 副本
         }
-        
-        return false
     }
 
     /**
@@ -291,41 +288,28 @@ abstract class BasePage(
      * @return 是否成功
      */
     protected fun clickByImageInRegion(
-        templateFileName: String,  // ← 改成和 hasImageInRegion 一样，传入文件名
+        templateFileName: String,
         region: ImageUtils.Region? = null,
         threshold: Float = 0.8f
     ): Boolean {
         val screen = captureScreen()
-        if (screen == null) {
-            Log.w(TAG, "clickByImageInRegion: 截图失败")
-            return false
-        }
+        if (screen == null) return false
 
-        try {
-            // ✅ 和 hasImageInRegion 一样的方式加载模板
-            val inputStream = service.assets.open(templateFileName)
-            val template = android.graphics.BitmapFactory.decodeStream(inputStream)
-            inputStream.close()
+        val template = loadTemplate(templateFileName) ?: run { screen.recycle(); return false }
 
-            if (template != null) {
-                // ✅ 调用 ImageUtils.findTemplateInRegion 找到位置
-                val result = ImageUtils.findTemplateInRegion(screen, template, region, threshold)
-
-                if (result != null) {
-                    Log.d(TAG, "clickByImageInRegion: 匹配成功 $templateFileName, 位置=(${result.x}, ${result.y})")
-                    // ✅ 匹配成功 → 点击
-                    return tap(result.x, result.y)
-                } else {
-                    Log.d(TAG, "clickByImageInRegion: 匹配失败 $templateFileName")
-                }
+        return try {
+            val result = ImageUtils.findTemplateInRegion(screen, template, region, threshold)
+            if (result != null) {
+                Log.d(TAG, "clickByImageInRegion: 匹配成功 $templateFileName, 位置=(${result.x}, ${result.y})")
+                tap(result.x, result.y)
             } else {
-                Log.w(TAG, "clickByImageInRegion: 模板加载失败 $templateFileName")
+                Log.d(TAG, "clickByImageInRegion: 匹配失败 $templateFileName")
+                false
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "clickByImageInRegion: 异常 $templateFileName: ${e.message}")
+        } finally {
+            screen.recycle()
+            template.recycle()  // loadTemplate 返回 copy() 副本
         }
-
-        return false
     }
 
     /**
@@ -381,21 +365,16 @@ abstract class BasePage(
 
     /**
      * 返回
-     *
      */
     suspend fun goOpencvBack(): Boolean {
-
-        // 点击返回
         val confirm = clickImageOpencv(
             templateFileName = TEMPLATE_BACK,
             region = null,
             threshold = 0.8f
         )
-
         if (confirm) {
             Log.d(TAG, "✅ 点击返回成功")
-            delay(1000)
-            return true
+            return true  // clickImageOpencv 内部已等 postClickDelayMs=350
         }
         return false
     }
@@ -404,18 +383,14 @@ abstract class BasePage(
      * 关闭按钮，opencv识别
      */
     suspend fun goClose(): Boolean {
-
-        // 点击返回
         val confirm = clickImageOpencv(
             templateFileName = TEMPLATE_CLOSE,
             region = null,
             threshold = 0.8f
         )
-
         if (confirm) {
             Log.d(TAG, "✅ 点击关闭成功")
-            delay(500)
-            return true
+            return true  // clickImageOpencv 内部已等 postClickDelayMs
         }
         return false
     }
@@ -494,6 +469,7 @@ abstract class BasePage(
         val startTime = System.currentTimeMillis()
         var attempt = 0
         while (System.currentTimeMillis() - startTime < timeout) {
+            coroutineContext.ensureActive()  // ← 协程取消时立即响应
             attempt++
             if (isCurrentPage()) {
                 Log.d(TAG, "waitForPage: 第${attempt}次检测成功")
@@ -514,7 +490,7 @@ abstract class BasePage(
      * @param retryCount 重试次数
      * @return 是否成功
      */
-    protected fun executeWithRetry(
+    protected suspend fun executeWithRetry(
         action: () -> Boolean,
         verify: () -> Boolean,
         retryCount: Int = 3
@@ -636,13 +612,14 @@ abstract class BasePage(
      * @param timeout 超时时间（毫秒）
      * @return 是否成功
      */
-    protected fun waitForImage(
+    protected suspend fun waitForImage(
         templateFileName: String,
         timeout: Long = 10000
     ): Boolean {
         val startTime = System.currentTimeMillis()
         
         while (System.currentTimeMillis() - startTime < timeout) {
+            coroutineContext.ensureActive()
             if (hasImage(templateFileName)) {
                 return true
             }
@@ -659,13 +636,14 @@ abstract class BasePage(
      * @param timeout 超时时间（毫秒）
      * @return 是否成功
      */
-    protected fun waitForText(
+    protected suspend fun waitForText(
         text: String,
         timeout: Long = 10000
     ): Boolean {
         val startTime = System.currentTimeMillis()
         
         while (System.currentTimeMillis() - startTime < timeout) {
+            coroutineContext.ensureActive()
             if (findNodeByText(text) != null) {
                 return true
             }
@@ -689,6 +667,7 @@ abstract class BasePage(
         val startTime = System.currentTimeMillis()
         
         while (System.currentTimeMillis() - startTime < timeout) {
+            coroutineContext.ensureActive()
             // 检测图片是否存在
             if (hasImage(templateFileName)) {
                 return true
@@ -712,85 +691,42 @@ abstract class BasePage(
      */
     protected fun hasImage(templateFileName: String, threshold: Float = 0.8f): Boolean {
         val screen = captureScreen()
-        if (screen == null) {
-            Log.w(TAG, "hasImage: 截图失败")
-            return false
+        if (screen == null) return false
+
+        val template = loadTemplate(templateFileName) ?: run { screen.recycle(); return false }
+
+        return try {
+            val result = ImageUtils.findTemplateSmart(screen, template, threshold)
+            val found = result != null
+            Log.d(TAG, "hasImage: ${if (found) "匹配成功" else "匹配失败"} $templateFileName")
+            found
+        } finally {
+            screen.recycle()
+            template.recycle()  // loadTemplate 返回 copy() 副本
         }
-        
-        try {
-            val inputStream = service.assets.open(templateFileName)
-            val template = android.graphics.BitmapFactory.decodeStream(inputStream)
-            inputStream.close()
-            
-            if (template != null) {
-                val result = ImageUtils.findTemplateSmart(screen, template, threshold)
-                if (result != null) {
-                    Log.d(TAG, "hasImage: 匹配成功 $templateFileName, 置信度=${result.score}")
-                } else {
-                    Log.d(TAG, "hasImage: 匹配失败 $templateFileName")
-                }
-                return result != null
-            } else {
-                Log.w(TAG, "hasImage: 模板加载失败 $templateFileName")
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "hasImage: 异常 $templateFileName: ${e.message}")
-        }
-        
-        return false
     }
-    
-    /**
-     * 判断屏幕上是否存在指定图片（在指定区域内）
-     * 
-     * @param templateFileName 模板文件名
-     * @param region 搜索区域（null 表示全图搜索）
-     * @param threshold 匹配阈值
-     * @return 是否存在
-     */
+
     protected fun hasImageInRegion(
         templateFileName: String,
         region: ImageUtils.Region? = null,
         threshold: Float = 0.8f
     ): Boolean {
         val screen = captureScreen()
-        if (screen == null) {
-            Log.w(TAG, "hasImageInRegion: 截图失败")
-            return false
+        if (screen == null) return false
+
+        val template = loadTemplate(templateFileName) ?: run { screen.recycle(); return false }
+
+        return try {
+            val result = ImageUtils.findTemplateInRegion(screen, template, region, threshold)
+            val found = result != null
+            Log.d(TAG, "hasImageInRegion: ${if (found) "匹配成功" else "匹配失败"} $templateFileName")
+            found
+        } finally {
+            screen.recycle()
+            template.recycle()  // loadTemplate 返回 copy() 副本
         }
-
-        try {
-            val inputStream = service.assets.open(templateFileName)
-            val template = android.graphics.BitmapFactory.decodeStream(inputStream)
-            inputStream.close()
-
-            if (template != null) {
-                val result = ImageUtils.findTemplateInRegion(screen, template, region, threshold)
-                if (result != null) {
-                    Log.d(TAG, "hasImageInRegion: 匹配成功 $templateFileName, 区域=$region, 置信度=${result.score}")
-                } else {
-                    Log.d(TAG, "hasImageInRegion: 匹配失败 $templateFileName, 区域=$region")
-                }
-                return result != null
-            } else {
-                Log.w(TAG, "hasImageInRegion: 模板加载失败 $templateFileName")
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "hasImageInRegion: 异常 $templateFileName: ${e.message}")
-        }
-
-        return false
     }
 
-    /**
-     * 多尺度图像匹配（处理不同分辨率）
-     * 在不同缩放比例下尝试匹配模板
-     * 
-     * @param templateFileName 模板文件名
-     * @param scales 缩放比例列表（默认 [0.8f, 0.9f, 1.0f, 1.1f, 1.2f]）
-     * @param threshold 匹配阈值
-     * @return 是否存在
-     */
     protected fun hasImageMultiScale(
         templateFileName: String,
         scales: FloatArray = floatArrayOf(0.8f, 0.9f, 1.0f, 1.1f, 1.2f),
@@ -798,23 +734,21 @@ abstract class BasePage(
     ): Boolean {
         val screen = captureScreen()
         if (screen == null) return false
-        
-        try {
-            val inputStream = service.assets.open(templateFileName)
-            val template = android.graphics.BitmapFactory.decodeStream(inputStream)
-            inputStream.close()
-            
-            if (template != null) {
-                val result = ImageUtils.findTemplateMultiScale(screen, template, scales, threshold)
-                return result != null
-            }
-        } catch (e: Exception) {
-            // 模板文件不存在，忽略
+
+        val template = loadTemplate(templateFileName) ?: run { screen.recycle(); return false }
+
+        return try {
+            val result = ImageUtils.findTemplateMultiScale(screen, template, scales, threshold)
+            result != null
+        } finally {
+            screen.recycle()
+            template.recycle()  // loadTemplate 返回 copy() 副本
         }
-        
-        return false
     }
     
+    // ⚠️ 以下 hasImageInRegion / hasImageMultiScale 已在上方改为缓存版，
+    //    这里删除旧版本以避免重复定义。
+
     /**
      * 判断屏幕上是否存在指定图片（使用百分比区域）
      * 
@@ -836,13 +770,26 @@ abstract class BasePage(
     ): Boolean {
         val screen = captureScreen()
         if (screen == null) return false
-        
+
         val region = ImageUtils.Region.fromPercent(
             xPercent, yPercent, widthPercent, heightPercent,
             screen.width, screen.height
         )
-        
-        return hasImageInRegion(templateFileName, region, threshold)
+
+        // ⭐ 优化：直接用已经截好的 screen，不再让 hasImageInRegion 自己截第二次
+        val template = loadTemplate(templateFileName)
+        if (template == null) {
+            screen.recycle()
+            return false
+        }
+
+        try {
+            val result = ImageUtils.findTemplateInRegion(screen, template, region, threshold)
+            return result != null
+        } finally {
+            screen.recycle()
+            template.recycle()  // loadTemplate 返回 copy() 副本
+        }
     }
     
     /**
@@ -882,11 +829,12 @@ abstract class BasePage(
      * 
      * @return 是否成功关闭
      */
-    private fun closeCommonPopup(): Boolean {
+    private suspend fun closeCommonPopup(): Boolean {
         // 通过文字定位弹窗按钮
         val closeKeywords = listOf("关闭", "确定", "取消", "知道了", "好的", "OK", "Close")
         
         for (keyword in closeKeywords) {
+            coroutineContext.ensureActive()
             val node = findNodeByText(keyword)
             if (node != null && node.isClickable) {
                 clickNodeSafe(node)
@@ -898,6 +846,7 @@ abstract class BasePage(
         // 通过图像识别弹窗关闭按钮（右上角 X 按钮）
         val closeTemplates = listOf("close_btn.png", "popup_close.png", "x_btn.png")
         for (template in closeTemplates) {
+            coroutineContext.ensureActive()
             if (clickByTemplateFile(template, 0.7f)) {
                 delay(500)
                 return true
@@ -1065,7 +1014,7 @@ abstract class BasePage(
             }
         } finally {
             screenshot.recycle()
-            template.recycle()
+            template.recycle()  // loadTemplate 返回的是 copy() 副本，必须回收
         }
     }
 
@@ -1144,7 +1093,7 @@ abstract class BasePage(
                 }
             } finally {
                 screenshot.recycle()
-                template.recycle()
+            template.recycle()  // loadTemplate 返回的是 copy() 副本，必须回收
             }
 
             // 等待下一次轮询
@@ -1188,27 +1137,19 @@ abstract class BasePage(
     }
     
     /**
-     * 从 assets 目录加载模板图片
-     * 
-     * assets 目录位于 app/src/main/assets/，
-     * 所有模板图片（如 templates/run_game.png）都放在这里。
-     * 
+     * 从 assets 目录加载模板图片（带 LRU 缓存）
+     *
+     * 首次调用从 assets 加载，后续调用直接返回缓存。
+     * 缓存由 ImageUtilsOpencv 统一管理（最多 64 个，自动驱逐最老的）。
+     *
+     * ⚠️ 注意：缓存的 Bitmap **不能**被外部 recycle()！
+     * ImageUtilsOpencv.LruCache.entryRemoved 会在驱逐时自动 recycle。
+     *
      * @param fileName 相对于 assets 的文件路径，如 "templates/run_game.png"
      * @return Bitmap 或 null（文件不存在或读取失败）
      */
     protected fun loadTemplate(fileName: String): Bitmap? {
-        return try {
-            val inputStream = service.assets.open(fileName)
-            val bitmap = BitmapFactory.decodeStream(inputStream)
-            inputStream.close()
-            if (bitmap == null) {
-                Log.e(TAG, "loadTemplate: ❌ 解码失败 → $fileName")
-            }
-            bitmap
-        } catch (e: Exception) {
-            Log.e(TAG, "loadTemplate: ❌ 加载失败 → $fileName: ${e.message}")
-            null
-        }
+        return ImageUtilsOpencv.getTemplate(service, fileName)
     }
     
     // ==================== 截图保存 ====================
@@ -1378,7 +1319,7 @@ abstract class BasePage(
 
         } finally {
             screenshot.recycle()
-            template.recycle()
+            template.recycle()  // loadTemplate 返回的是 copy() 副本，必须回收
         }
     }
 
@@ -1396,6 +1337,7 @@ abstract class BasePage(
     ): Boolean {
         val startTime = System.currentTimeMillis()
         while (System.currentTimeMillis() - startTime < timeoutMs) {
+            coroutineContext.ensureActive()
             if (hasImageOpencv(templateFileName, region, threshold)) {
                 return true
             }
@@ -1439,6 +1381,7 @@ abstract class BasePage(
         val shouldRetry = timeoutMs > 0
 
         while (true) {
+            coroutineContext.ensureActive()  // ← 协程取消时立即响应
             attempt++
             val screenshot = captureScreen()
             if (screenshot == null) {
@@ -1459,8 +1402,6 @@ abstract class BasePage(
 
             try {
                 val match = ImageUtilsOpencv.findTemplate(screenshot, template, region, threshold)
-                screenshot.recycle()
-                template.recycle()
 
                 if (match != null) {
                     Log.d(TAG, "hasImageOpencv: ✅ 找到图片 $templateFileName, 置信度=${"%.2f".format(match.score)} (尝试 $attempt)")
@@ -1470,12 +1411,15 @@ abstract class BasePage(
                     if (!shouldRetry || System.currentTimeMillis() - startTime >= timeoutMs) break
                     delay(intervalMs)
                 }
+            } catch (ce: CancellationException) {
+                throw ce  // ← 协程取消必须 rethrow！不能被吞掉
             } catch (e: Exception) {
-                screenshot.recycle()
-                template.recycle()
                 Log.e(TAG, "hasImageOpencv: 匹配异常", e)
                 if (!shouldRetry || System.currentTimeMillis() - startTime >= timeoutMs) break
                 delay(intervalMs)
+            } finally {
+                screenshot.recycle()
+                template.recycle()  // loadTemplate 返回 copy() 副本，必须回收！
             }
         }
 
@@ -1488,10 +1432,13 @@ abstract class BasePage(
         templateFileName: String,
         region: ImageUtilsOpencv.Region? = null,
         threshold: Float = 0.8f,
-        timeoutMs: Long = 5000,
-        intervalMs: Long = 500,
-        stabilityFrames: Int = 3,              // 需要连续稳定的帧数
-        stabilityTolerance: Int = 5            // 坐标波动容差（像素）
+        timeoutMs: Long = 3000,
+        intervalMs: Long = 200,
+        stabilityFrames: Int = 3,
+        stabilityTolerance: Int = 5,
+        verifyDisappear: Boolean = false,
+        clickRetries: Int = 2,
+        postClickDelayMs: Long = 350
     ): Boolean {
         if (!isOpenCvAvailable()) {
             Log.w(TAG, "OpenCV 不可用，clickImageOpencv 返回 false")
@@ -1499,16 +1446,15 @@ abstract class BasePage(
         }
 
         val startTime = System.currentTimeMillis()
+        var lastMatch: ImageUtilsOpencv.MatchResult? = null
+        var stableCount = 0
         var attempt = 0
         var lastScore = 0f
 
-        // ===== 稳定检测相关变量 =====
-        var stableMatch: ImageUtilsOpencv.MatchResult? = null
-        var stableCount = 0
-        var lastMatch: ImageUtilsOpencv.MatchResult? = null
-
         while (System.currentTimeMillis() - startTime < timeoutMs) {
+            coroutineContext.ensureActive()
             attempt++
+
             val screenshot = captureScreen()
             if (screenshot == null) {
                 delay(intervalMs)
@@ -1525,68 +1471,78 @@ abstract class BasePage(
                 val match = ImageUtilsOpencv.findTemplate(screenshot, template, region, threshold)
                 lastScore = match?.score ?: 0f
 
-                if (match != null) {
-                    // ===== 坐标稳定检测 =====
-                    if (lastMatch != null) {
-                        val dx = abs(match.x - lastMatch.x)
-                        val dy = abs(match.y - lastMatch.y)
-
-                        if (dx <= stabilityTolerance && dy <= stabilityTolerance) {
-                            // 坐标稳定，累加计数
-                            stableCount++
-                            Log.d(TAG, "clickImageOpencv: 第 $attempt 次匹配，坐标稳定 ($stableCount/$stabilityFrames) → (${match.x}, ${match.y}), 置信度=${"%.2f".format(match.score)}")
-
-                            if (stableCount >= stabilityFrames) {
-                                // ✅ 连续稳定达到要求，执行点击
-                                stableMatch = match
-                                Log.d(TAG, "clickImageOpencv: ✅ 坐标已稳定，执行点击 ($templateFileName)")
-
-                                val clicked = tap(match.x, match.y)
-                                if (clicked) {
-                                    Log.d(TAG, "clickImageOpencv: ✅ 点击成功 ($templateFileName) → (${match.x}, ${match.y}), 置信度=${"%.2f".format(match.score)}")
-                                } else {
-                                    Log.w(TAG, "clickImageOpencv: ⚠️ 找到但点击失败 ($templateFileName)")
-                                }
-                                return clicked
-                            }
-                        } else {
-                            // 坐标发生抖动，重置计数
-                            stableCount = 0
-                            Log.d(TAG, "clickImageOpencv: 坐标抖动 (dx=$dx, dy=$dy)，重置稳定计数")
-                        }
-                    } else {
-                        // 第一次匹配到，初始化
-                        stableCount = 1
-                        Log.d(TAG, "clickImageOpencv: 首次匹配到元素 → (${match.x}, ${match.y})")
-                    }
-
-                    lastMatch = match
-                } else {
-                    // 匹配失败，重置稳定状态
+                // 没匹配到 → 重置稳定计数
+                if (match == null) {
                     lastMatch = null
                     stableCount = 0
-                    Log.d(TAG, "clickImageOpencv: ❌ 第 $attempt 次匹配失败，当前最高置信度=${"%.2f".format(lastScore)}")
+                    Log.d(TAG, "clickImageOpencv: ❌ 第 $attempt 次匹配失败，最高置信度=${"%.2f".format(lastScore)}")
+                    continue
                 }
+
+                // 第一次匹配到
+                if (lastMatch == null) {
+                    stableCount = 1
+                    lastMatch = match
+                    Log.d(TAG, "clickImageOpencv: 首次匹配 → (${match.x}, ${match.y}), 置信度=${"%.2f".format(match.score)}")
+                    continue
+                }
+
+                // 检查坐标稳定性
+                val dx = abs(match.x - lastMatch.x)
+                val dy = abs(match.y - lastMatch.y)
+                lastMatch = match
+
+                if (dx > stabilityTolerance || dy > stabilityTolerance) {
+                    stableCount = 0
+                    Log.d(TAG, "clickImageOpencv: 坐标抖动 (dx=$dx, dy=$dy)，重置")
+                    continue
+                }
+
+                stableCount++
+                Log.d(TAG, "clickImageOpencv: 第 $attempt 次匹配，稳定 ($stableCount/$stabilityFrames) → (${match.x}, ${match.y})")
+
+                if (stableCount < stabilityFrames) continue
+
+                // ✅ 达到稳定帧数 → 执行点击
+                Log.d(TAG, "clickImageOpencv: ✅ 坐标稳定，执行点击 ($templateFileName)")
+                tap(match.x, match.y)
+
+                // 快速模式：点完即返回
+                if (!verifyDisappear) {
+                    delay(postClickDelayMs)
+                    return true
+                }
+
+                // 验证模式：检查按钮是否消失，不消失则重试
+                val effectiveDelay = maxOf(postClickDelayMs, 800L)
+                for (retry in 0..clickRetries) {
+                    delay(effectiveDelay)
+                    if (!hasImageOpencv(templateFileName = templateFileName, threshold = threshold)) {
+                        Log.d(TAG, "clickImageOpencv: ✅ 按钮已消失 ($templateFileName)")
+                        return true
+                    }
+                    if (retry < clickRetries) {
+                        Log.d(TAG, "clickImageOpencv: 按钮仍可见，重试 (${retry + 1}/$clickRetries)")
+                        tap(match.x, match.y)
+                    }
+                }
+                Log.d(TAG, "clickImageOpencv: 验证重试完毕，返回成功 ($templateFileName)")
+                return true
             } finally {
                 screenshot.recycle()
-                template.recycle()
+            template.recycle()  // loadTemplate 返回的是 copy() 副本，必须回收
             }
-            delay(intervalMs)
         }
 
-        // ===== 超时处理：如果有最后一次匹配记录，尝试点击 =====
+        // 超时但有稳定匹配记录 → 降级点击一次
         if (lastMatch != null && stableCount > 0) {
-            Log.w(TAG, "clickImageOpencv: ⚠️ 超时但元素存在（稳定计数=$stableCount），使用最后一次匹配位置点击")
-            val clicked = tap(lastMatch.x, lastMatch.y)
-            if (clicked) {
-                Log.d(TAG, "clickImageOpencv: ✅ 降级点击成功 ($templateFileName)")
-            } else {
-                Log.w(TAG, "clickImageOpencv: ⚠️ 降级点击失败 ($templateFileName)")
-            }
-            return clicked
+            Log.w(TAG, "clickImageOpencv: ⚠️ 超时但元素存在，降级点击 ($templateFileName)")
+            val result = tap(lastMatch!!.x, lastMatch!!.y)
+            if (result) delay(postClickDelayMs)
+            return result
         }
 
-        Log.w(TAG, "clickImageOpencv: ❌ 超时 ${timeoutMs}ms，共轮询 $attempt 次，仍未找到 $templateFileName")
+        Log.w(TAG, "clickImageOpencv: ❌ 超时 ${timeoutMs}ms，未找到 $templateFileName")
         return false
     }
 
@@ -1659,7 +1615,7 @@ abstract class BasePage(
             }
         } finally {
             screenshot.recycle()
-            template.recycle()
+            template.recycle()  // loadTemplate 返回的是 copy() 副本，必须回收
         }
     }
 
@@ -1701,7 +1657,7 @@ abstract class BasePage(
             }
         } finally {
             screenshot.recycle()
-            template.recycle()
+            template.recycle()  // loadTemplate 返回的是 copy() 副本，必须回收
         }
     }
 
@@ -1730,6 +1686,7 @@ abstract class BasePage(
         val startTime = System.currentTimeMillis()
 
         while (System.currentTimeMillis() - startTime < timeoutMs) {
+            coroutineContext.ensureActive()
             // 1. 获取参考模板的位置（用于确定 Y 坐标）
             val refPoint = getTemplateLocation(refTemplateFileName, region, threshold)
             if (refPoint == null) {
@@ -1794,6 +1751,7 @@ abstract class BasePage(
         val startTime = System.currentTimeMillis()
 
         while (System.currentTimeMillis() - startTime < timeoutMs) {
+            coroutineContext.ensureActive()
             // 直接获取模板位置
             val point = getTemplateLocation(templateFileName, region, threshold)
 
@@ -1825,6 +1783,123 @@ abstract class BasePage(
 
 
 
+    /**
+     * 长按指定位置
+     * @param x X 坐标
+     * @param y Y 坐标
+     * @param duration 长按时间（毫秒）
+     * @return 是否成功
+     */
+    protected fun longPress(x: Int, y: Int, duration: Long): Boolean {
+        val path = Path()
+        path.moveTo(x.toFloat(), y.toFloat())
+
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, duration))
+            .build()
+
+        return service.dispatchGesture(gesture, null, null)
+    }
+
+
+
+    protected suspend fun findTwoPointsCenter(
+        templateFileName: String,
+        region: ImageUtilsOpencv.Region? = null,
+        threshold: Float = 0.8f,
+        yTolerance: Int = 200,  // ✅ 放宽 Y 容差，因为两个建筑在同一高度
+        timeoutMs: Long = 3000,
+        intervalMs: Long = 300
+    ): Pair<android.graphics.Point, android.graphics.Point>? {
+        val startTime = System.currentTimeMillis()
+
+        while (System.currentTimeMillis() - startTime < timeoutMs) {
+            coroutineContext.ensureActive()
+            val screenshot = captureScreen()
+            if (screenshot == null) {
+                delay(intervalMs)
+                continue
+            }
+
+            val template = loadTemplate(templateFileName)
+            if (template == null) {
+                screenshot.recycle()
+                delay(intervalMs)
+                continue
+            }
+
+            try {
+                // ✅ 手动查找多个匹配（跳过自动去重）
+                val allMatches = findAllMatchesWithoutDedup(screenshot, template, threshold)
+
+                Log.d(TAG, "findTwoPointsCenter: 找到 ${allMatches.size} 个匹配")
+
+                if (allMatches.size >= 2) {
+                    // 按 X 坐标排序，取最左和最右
+                    val sortedMatches = allMatches.sortedBy { it.x }
+                    val left = sortedMatches.first()
+                    val right = sortedMatches.last()
+
+                    // 检查 Y 坐标差异是否在容差范围内
+                    val yDiff = abs(left.y - right.y)
+                    if (yDiff <= yTolerance) {
+                        val leftPoint = android.graphics.Point(left.x, left.y)
+                        val rightPoint = android.graphics.Point(right.x, right.y)
+
+                        Log.d(TAG, "✅ 找到两个点: 左(${leftPoint.x}, ${leftPoint.y}), 右(${rightPoint.x}, ${rightPoint.y})")
+                        return Pair(leftPoint, rightPoint)
+                    } else {
+                        Log.w(TAG, "⚠️ Y坐标差异过大: ${yDiff}px > ${yTolerance}px")
+                    }
+                }
+            } finally {
+                screenshot.recycle()
+            template.recycle()  // loadTemplate 返回的是 copy() 副本，必须回收
+            }
+
+            delay(intervalMs)
+        }
+
+        Log.w(TAG, "findTwoPointsCenter: 超时")
+        return null
+    }
+
+    /**
+     * 查找所有匹配（不去重）
+     * 使用多尺度匹配找到所有可能的位置
+     */
+    private suspend fun findAllMatchesWithoutDedup(
+        screenshot: Bitmap,
+        template: Bitmap,
+        threshold: Float
+    ): List<ImageUtilsOpencv.MatchResult> {
+        val matches = mutableListOf<ImageUtilsOpencv.MatchResult>()
+        val scales = floatArrayOf(0.85f, 0.9f, 0.95f, 1.0f, 1.05f, 1.1f, 1.15f)
+
+        for (scale in scales) {
+            val w = (template.width * scale).toInt()
+            val h = (template.height * scale).toInt()
+            if (w <= 0 || h <= 0) continue
+            if (w > screenshot.width || h > screenshot.height) continue
+
+            val scaledTemplate = Bitmap.createScaledBitmap(template, w, h, true)
+            val match = ImageUtilsOpencv.findTemplate(screenshot, scaledTemplate, threshold = threshold)
+            scaledTemplate.recycle()
+
+            if (match != null) {
+                // 检查是否与已有匹配重叠（防止同一位置被不同尺度重复匹配）
+                val isDuplicate = matches.any { existing ->
+                    abs(existing.x - match.x) < w / 2 &&
+                            abs(existing.y - match.y) < h / 2
+                }
+                if (!isDuplicate) {
+                    matches.add(match)
+                }
+            }
+        }
+
+        return matches
+    }
 
 
 }

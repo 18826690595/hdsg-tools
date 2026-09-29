@@ -76,7 +76,6 @@ class SettingsPage(service: GameAccessibilityService) : BasePage(service) {
     // SettingsPage.kt
     suspend fun logout(): Boolean {
         Log.d(TAG, "退出登录")
-        delay(500)
 
         // 点击设置按钮
         val clicked = clickImageOpencv(
@@ -84,7 +83,6 @@ class SettingsPage(service: GameAccessibilityService) : BasePage(service) {
             region = INDICATOR_REGION,
             threshold = 0.8f
         )
-        delay(1000)
 
         // 点击切换账号按钮
         val confirm = clickImageOpencv(
@@ -95,7 +93,6 @@ class SettingsPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 退出登录成功")
-            delay(1000)
             return true
         }
 

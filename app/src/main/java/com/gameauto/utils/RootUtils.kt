@@ -1,6 +1,7 @@
 // utils/RootUtils.kt
 package com.gameauto.utils
 
+import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,6 +15,30 @@ import java.io.InputStreamReader
 object RootUtils {
 
     private const val TAG = "RootUtils"
+    private const val PREFS_NAME = "root_prefs"
+    private const val KEY_ROOT_AUTHORIZED = "root_authorized"
+
+    private var appContext: Context? = null
+
+    /** 在 Application 或 MainActivity.onCreate 最开始调用，用于初始化 Context */
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
+
+    /** 标记 root 已授权（持久化到 SharedPreferences） */
+    fun saveRootAuthorized() {
+        appContext?.let { ctx ->
+            ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_ROOT_AUTHORIZED, true).apply()
+            Log.d(TAG, "已保存 root 授权状态")
+        }
+    }
+
+    /** 检查是否已授权过 root（SP 记录） */
+    fun isRootAuthorized(): Boolean {
+        return appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            ?.getBoolean(KEY_ROOT_AUTHORIZED, false) ?: false
+    }
 
     /**
      * 检查设备是否已 root

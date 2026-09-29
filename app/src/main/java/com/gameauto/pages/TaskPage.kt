@@ -82,7 +82,6 @@ class TaskPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 点击一键领取任务奖励 成功")
-            delay(1000)
             return true
         }
         Log.w(TAG, "点击一键领取任务奖励 失败")

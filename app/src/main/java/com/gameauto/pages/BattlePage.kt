@@ -12,78 +12,67 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
 
     companion object {
 
-
-
         private const val TAG = "BattlePage"
 
         // ==================== 模板常量 ====================
         // 出战按钮
         private const val TEMPLATE_BATTLE = "templates/battle_page/battle.png"
-
-
         // 跳过战斗
         private const val TEMPLATE_SKIP = "templates/battle_page/skip.png"
         // 一键上阵
         private const val TEMPLATE_DEPLOYMENT = "templates/battle_page/Deployment.png"
+        // 荆州选择加成
+        private const val TEMPLATE_SELECT = "templates/battle_page/Select.png"
+        // 荆州跳过战斗
+        private const val TEMPLATE_JZ_PASS = "templates/battle_page/jzpass.png"
+        // 挑战失败返回玩法
+        private const val TEMPLATE_BACK_GAME = "templates/battle_page/backGame.png"
 
         // ==================== 区域常量 ====================
 
-        private val ALL_REGION = ImageUtilsOpencv.Region(
-            x = 0,
-            y = 0,
-            width = 720,
-            height = 1280
-        )
-
-        // 按钮所在区域 50,1000,670,160
         private val BTT_REGION = ImageUtilsOpencv.Region(
             x = 50,
             y = 1000,
             width = 670,
             height = 160
         )
-
-
-        // 按钮所在区域 50,1000,670,160
-        private val END_REGION = ImageUtilsOpencv.Region(
-            x = 50,
-            y = 1000,
-            width = 370,
-            height = 160
-        )
-
     }
 
     /**
      * 判断是否在战斗页面
      */
     override suspend fun isCurrentPage(): Boolean {
-        return hasImageInRegion(
-            templateFileName = TEMPLATE_BATTLE,
-            threshold = 0.8f
-        )
+        return hasImageOpencv(TEMPLATE_BATTLE, threshold = 0.8f)
     }
 
     /**
-     * 等待战斗页面加载
+     * 等待战斗页面加载（智能轮询，找到立即返回）
      */
     suspend fun waitForPageLoad(timeout: Long = 5000L): Boolean {
-        val startTime = System.currentTimeMillis()
-        while (System.currentTimeMillis() - startTime < timeout) {
-            if (isCurrentPage()) return true
-            delay(300)
+        return waitForImageOpencv(TEMPLATE_BATTLE, timeoutMs = timeout)
+    }
+
+    /**
+     * 点击图片（封装 clickImageOpencv，不带多余 delay）
+     */
+    suspend fun goClicked(template: String): Boolean {
+        val confirm = clickImageOpencv(
+            templateFileName = template,
+            region = null,
+            threshold = 0.8f
+        )
+        if (confirm) {
+            Log.d(TAG, "✅ 点击成功")
+            return true
         }
         return false
     }
-
 
     /**
      * 一键上阵
      */
     suspend fun goDeployment(): Boolean {
         Log.d(TAG, "一键上阵")
-
-        // 点击出战按钮
         val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_DEPLOYMENT,
             region = null,
@@ -91,54 +80,143 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 点击一键上阵成功")
-            delay(500)
             return true
         }
         Log.w(TAG, "一键上阵失败")
         return false
     }
 
-
-
-
-
     /**
-     * 战斗操作
+     * 常规战斗流程：出战 → 跳过战斗 → 确定
+     *
+     * 用 waitForImageOpencv 等 UI 元素自然出现，替代硬编码 delay
      */
     suspend fun waitForFightEnd(): Boolean {
         Log.d(TAG, "战斗操作")
 
-        // 点击出战按钮
+        // 1. 点击出战按钮
         val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_BATTLE,
             region = BTT_REGION,
             threshold = 0.8f
         )
-        if (clicked) {
-            Log.d(TAG, "✅ 点击出战成功")
-            delay(1000)
+        if (!clicked) {
+            Log.w(TAG, "❌ 点击出战失败")
+            return false
+        }
+        Log.d(TAG, "✅ 点击出战成功")
 
-            // 点击跳过战斗
-            val confirm = clickImageOpencv(
-                templateFileName = TEMPLATE_SKIP,
-                region = BTT_REGION,
-                threshold = 0.8f
-            )
-            if (confirm) {
-                Log.d(TAG, "✅ 跳过战斗")
-                delay(1500)
-                // 点击确定退出战斗页面
-                if (goConfirm()) {
-                    Log.d(TAG, "✅ 确定战斗结束")
-                    delay(1500)
-                    return true
-                }
+        // 2. 等待跳过按钮出现（替代 delay(1000)）
+        if (!waitForImageOpencv(TEMPLATE_SKIP, region = BTT_REGION, timeoutMs = 5000)) {
+            Log.w(TAG, "❌ 等待跳过按钮超时")
+            return false
+        }
+
+        // 3. 点击跳过战斗
+        val skip = clickImageOpencv(
+            templateFileName = TEMPLATE_SKIP,
+            region = BTT_REGION,
+            threshold = 0.8f
+        )
+        if (skip) {
+            Log.d(TAG, "✅ 跳过战斗")
+            // 4. 等待确定按钮出现（替代 delay(1500)）
+            if (goConfirm()) {
+                Log.d(TAG, "✅ 确定战斗结束")
+                return true
+            } else {
+                // 兜底：尝试点击返回游戏
+                goClicked(TEMPLATE_BACK_GAME)
             }
         }
         Log.w(TAG, "战斗失败")
         return false
     }
 
+    /**
+     * 荆州跳过战斗
+     */
+    suspend fun goJzPss(): Boolean {
+        val confirm = clickImageOpencv(
+            templateFileName = TEMPLATE_JZ_PASS,
+            region = BTT_REGION,
+            timeoutMs = 1000,
+            threshold = 0.8f
+        )
+        if (confirm) {
+            Log.d(TAG, "✅ 跳过战斗")
+            return true
+        }
+        return false
+    }
 
+    /**
+     * 荆州战斗操作
+     *
+     * 核心优化：用 waitForImageOpencv 等 UI 状态变化，
+     * 替代原来的 delay(1000)+delay(500)+delay(1100) 硬编码等待。
+     * 页面加载快 → 立即进入下一轮循环；加载慢 → 自动等到超时。
+     */
+    suspend fun jingZhouPK(): Boolean {
+        Log.d(TAG, "荆州战斗操作")
 
+        goDeployment()
+
+        // 点击出战按钮
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_BATTLE,
+            region = null,
+            threshold = 0.8f
+        )
+        if (!clicked) {
+            Log.w(TAG, "❌ 点击出战失败")
+            return false
+        }
+        Log.d(TAG, "✅ 点击出战成功")
+
+        // 等待进入战斗（跳过/选择加成 按钮出现即视为加载完成）
+        // 替代 delay(1000)
+        val battleReady = waitForImageOpencv(
+            templateFileName = TEMPLATE_SELECT,
+            timeoutMs = 5000
+        ) || waitForImageOpencv(
+            templateFileName = TEMPLATE_JZ_PASS,
+            timeoutMs = 2000
+        )
+        if (!battleReady) {
+            Log.w(TAG, "❌ 等待战斗页面超时")
+            return false
+        }
+
+        var index = 0
+        while (index < 7) {
+            // 1. 尝试跳过战斗
+            if (goJzPss()) {
+                continue
+            }
+
+            // 2. 尝试选择加成（clickImageOpencv 自带 timeoutMs=1000 轮询，
+            //    替代了原来的 delay(500) + continue 双重等待）
+            val select = clickImageOpencv(
+                templateFileName = TEMPLATE_SELECT,
+                region = null,
+                timeoutMs = 1000,
+                threshold = 0.8f
+            )
+            if (select) {
+                Log.d(TAG, "✅ 选择加成")
+                index++
+                continue
+            }
+
+            // 3. 尝试点击确定退出战斗页面
+            if (goConfirm()) {
+                Log.d(TAG, "✅ 确定战斗结束")
+                return true
+            }
+        }
+
+        Log.w(TAG, "战斗失败（7轮未完成）")
+        return false
+    }
 }

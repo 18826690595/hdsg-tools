@@ -1,10 +1,20 @@
 package com.gameauto.scripts
 
+import com.gameauto.ConfigManager
+import com.gameauto.Constants
+import com.gameauto.pages.BasePage
+import com.gameauto.service.GameAccessibilityService
+import com.gameauto.utils.AccountReport
+import com.gameauto.utils.EmailReport
+import com.gameauto.utils.EmailSender
+import com.gameauto.utils.TaskResult
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.CoroutineContext
 import com.gameauto.pages.HomePage
 import com.gameauto.pages.LoginPage
-import com.gameauto.service.GameAccessibilityService
 import com.gameauto.service.AccountInfo
-import com.gameauto.Constants
 import com.gameauto.utils.ImageUtils
 import kotlinx.coroutines.channels.Channel
 import java.util.concurrent.atomic.AtomicBoolean
@@ -17,6 +27,7 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.delay
 
 class TaskRunner(private val service: GameAccessibilityService) {
@@ -25,20 +36,43 @@ class TaskRunner(private val service: GameAccessibilityService) {
         private val globalLoopRunning = AtomicBoolean(false)
         private var currentRunner: TaskRunner? = null
         fun isLoopRunning(): Boolean = globalLoopRunning.get()
+        
+        fun getCurrentRunner(): TaskRunner? = currentRunner
+
+        fun stopCurrentRunner() {
+            val runner = currentRunner
+            if (runner != null) {
+                runner.stop()
+            }
+            // 强制清空所有静态状态
+            currentRunner = null
+            globalLoopRunning.set(false)
+        }
     }
 
     private suspend fun safeDelay(ms: Long) {
         val start = System.currentTimeMillis()
         while (System.currentTimeMillis() - start < ms) {
-            if (!isRunning.get() || !isLoopRunning.get() || !globalLoopRunning.get()) {
+            // 检查停止标志：只有 isRunning 为 false 才需要停止
+            // isLoopRunning 和 globalLoopRunning 只控制循环模式，不影响单次运行
+            if (!isRunning.get()) {
                 throw CancellationException("用户停止")
             }
-            try {
-                delay(100)
-            } catch (e: CancellationException) {
-                if (!isRunning.get() || !isLoopRunning.get() || !globalLoopRunning.get()) {
-                    throw e
+            // 检查暂停状态
+            while (isPaused.get()) {
+                if (!isRunning.get()) {
+                    throw CancellationException("用户停止")
                 }
+                delay(100)
+            }
+            try {
+                // 使用 withTimeoutOrNull 让 delay 能更快响应取消
+                withTimeoutOrNull(100) {
+                    delay(100)
+                }
+            } catch (e: CancellationException) {
+                // 只要收到取消异常，直接抛出
+                throw e
             }
         }
     }
@@ -56,10 +90,23 @@ class TaskRunner(private val service: GameAccessibilityService) {
     private val currentJob = AtomicReference<Job?>(null)
     private val pauseChannel = Channel<Boolean>()
 
-    enum class RunMode {
-        DAILY_ACTIVITY,
-        DUNGEON
-    }
+    // ====== 邮件报告收集 ======
+    private val accountReports = mutableListOf<AccountReport>()
+    private var runStartTime = 0L
+    private var runConfig: TaskConfig? = null
+    private var currentAccountName = ""
+    private var currentAccountStart = 0L
+    // ✅ 按 日常/活动/副本 分类收集
+    private val currentDailyTasks = mutableMapOf<String, TaskResult>()
+    private val currentActivityTasks = mutableMapOf<String, TaskResult>()
+    private val currentDungeonTasks = mutableMapOf<String, TaskResult>()
+    // 是否正常完成（不包括用户手动停止）
+    private var completedNormally = false
+    // ★ 邮件通知开关 — 关闭时跳过所有报告收集以节省时间
+    private var collectReports = false
+
+    // 已移除互斥：日常/活动/副本都可同时配置，按 日常→活动→副本 顺序执行
+    enum class RunMode { ALL }
 
     data class TaskConfig(
         val mode: RunMode,
@@ -79,6 +126,7 @@ class TaskRunner(private val service: GameAccessibilityService) {
             return
         }
 
+        // 强制重置所有状态，确保干净启动
         isRunning.set(true)
         isPaused.set(false)
         isLoopRunning.set(config.isLoop)
@@ -86,8 +134,24 @@ class TaskRunner(private val service: GameAccessibilityService) {
         loopCount.set(0)
         currentRunner = this
 
-        currentJob.set(GlobalScope.launch(Dispatchers.IO) {
+        // ====== 初始化邮件报告 ======
+        collectReports = ConfigManager.getInstance().isEmailNotifyEnabled()
+        accountReports.clear()
+        currentDailyTasks.clear()
+        currentActivityTasks.clear()
+        currentDungeonTasks.clear()
+        runStartTime = System.currentTimeMillis()
+        runConfig = config
+        completedNormally = false
+        if (!collectReports) {
+            android.util.Log.d("TaskRunner", "邮件通知未开启，跳过报告收集")
+        }
+
+        currentJob.set(service.serviceScope.launch(Dispatchers.IO) {
             try {
+                // 确保协程活跃性检查
+                coroutineContext.ensureActive()
+
                 if (config.isLoop) {
                     runLoop(config)
                 } else {
@@ -95,18 +159,33 @@ class TaskRunner(private val service: GameAccessibilityService) {
                 }
                 service.log("✅ 任务执行完成")
                 service.updateStatus("已完成")
+                completedNormally = true
             } catch (e: CancellationException) {
                 service.log("任务被用户取消")
                 service.updateStatus("已停止")
+                throw e
             } catch (e: Exception) {
                 service.log("任务执行异常: ${e.message}")
                 service.updateStatus("异常停止")
+                completedNormally = true  // 异常停止也发送部分报告
             } finally {
                 isRunning.set(false)
                 isLoopRunning.set(false)
                 globalLoopRunning.set(false)
                 currentJob.set(null)
-                currentRunner = null
+                if (currentRunner === this@TaskRunner) {
+                    currentRunner = null
+                }
+
+                // ====== 发送邮件报告 ======
+                if (completedNormally && collectReports) {
+                    try {
+                        flushCurrentAccount()
+                        sendEmailReport()
+                    } catch (e: Exception) {
+                        android.util.Log.e("TaskRunner", "发送邮件报告异常: ${e.message}", e)
+                    }
+                }
             }
         })
     }
@@ -114,6 +193,16 @@ class TaskRunner(private val service: GameAccessibilityService) {
     private suspend fun runOnce(config: TaskConfig) {
         service.updateStatus("准备游戏...")
         service.log("开始执行任务, 模式: ${config.mode}, 运行模式: ${config.runMode}")
+
+        // ★ 多号模式保底：无论游戏是否在运行，都强制 kill + 重启，确保干净冷启动
+        if (config.runMode == Constants.MODE_MULTI_ACCOUNT) {
+            service.log("🔄 多号模式：强制关闭游戏进程并重启（保底机制）")
+            service.forceStopGame()
+            delay(500)
+            service.launchGame()
+            delay(2000)
+            service.log("✅ 游戏已重启，等待登录页就绪...")
+        }
 
         // 根据运行模式决定准备方式
         val prepareSuccess = if (config.runMode == Constants.MODE_FREE) {
@@ -136,10 +225,17 @@ class TaskRunner(private val service: GameAccessibilityService) {
 
         val isMultiAccount = config.runMode == Constants.MODE_MULTI_ACCOUNT
 
-        service.log("执行第一个账号的任务: ${config.accounts.firstOrNull()?.username}")
+        // ====== 第一个账号报告收集开始 ======
+        val firstAccountName = config.accounts.firstOrNull()?.username ?: "默认账号"
+        startAccountReport(firstAccountName)
+
+        service.log("执行第一个账号的任务: $firstAccountName")
         service.updateStatus("运行中")
         executeTasksByMode(config)
         service.log("📋 日常任务ID列表: ${config.dailyTaskIds}")
+
+        // ====== 第一个账号报告收集结束 ======
+        flushCurrentAccount()
 
         service.log("退出登录...")
         service.updateStatus("退出登录...")
@@ -147,7 +243,18 @@ class TaskRunner(private val service: GameAccessibilityService) {
         settingsPage?.logout()
 
         if (isMultiAccount) {
+            if (!isRunning.get()) {
+                service.log("⚠️ 任务已被停止")
+                return
+            }
             runMultiAccount(config)
+        }
+
+        // ★ 自由模式：runOnce 完强制 kill 游戏进程，不管循环开关
+        if (config.runMode == Constants.MODE_FREE) {
+            service.log("自由模式执行完毕，关闭游戏进程...")
+            service.forceStopGame()
+            service.log("✅ 游戏进程已关闭")
         }
 
         service.log("✅ 单次任务执行完成")
@@ -172,17 +279,50 @@ class TaskRunner(private val service: GameAccessibilityService) {
                 val currentLoop = loopCount.incrementAndGet()
                 service.log("========== 第 ${currentLoop} 轮 ==========")
 
+                // ★ 第一轮：强制 kill + 重启游戏，确保脚本从干净状态开始
+                if (currentLoop == 1) {
+                    service.log("🔄 多号模式循环：首轮强制关闭游戏进程并重启（保底机制）")
+                    service.forceStopGame()
+                    delay(500)
+                    service.launchGame()
+                    delay(2000)
+                    service.log("✅ 游戏已重启")
+                }
+
+                if (!isRunning.get() || !isLoopRunning.get() || !globalLoopRunning.get()) {
+                    service.log("循环已停止，退出")
+                    break
+                }
+
                 if (!prepareGame(config = config)) {
                     service.log("❌ 游戏准备失败")
                     break
                 }
 
+                if (!isRunning.get() || !isLoopRunning.get() || !globalLoopRunning.get()) {
+                    service.log("循环已停止，退出")
+                    break
+                }
+
                 service.log("执行第一个账号的任务: ${config.accounts.firstOrNull()?.username}")
+                val firstAcctLoop = config.accounts.firstOrNull()?.username ?: "默认账号"
+                startAccountReport(firstAcctLoop)
                 executeTasksByMode(config)
+                flushCurrentAccount()
+
+                if (!isRunning.get() || !isLoopRunning.get() || !globalLoopRunning.get()) {
+                    service.log("循环已停止，退出")
+                    break
+                }
 
                 service.log("退出登录...")
                 val settingsPage = homePage.enterSetting()
                 settingsPage?.logout()
+
+                if (!isRunning.get() || !isLoopRunning.get() || !globalLoopRunning.get()) {
+                    service.log("循环已停止，退出")
+                    break
+                }
 
                 runMultiAccount(config)
 
@@ -207,6 +347,11 @@ class TaskRunner(private val service: GameAccessibilityService) {
                 val currentLoop = loopCount.incrementAndGet()
                 service.log("开始第 ${currentLoop} 次循环执行")
 
+                if (!isRunning.get() || !isLoopRunning.get() || !globalLoopRunning.get()) {
+                    service.log("循环已停止，退出")
+                    break
+                }
+
                 // 根据运行模式决定准备方式
                 val prepareSuccess = if (config.runMode == Constants.MODE_FREE) {
                     prepareGameForFreeMode()
@@ -219,7 +364,22 @@ class TaskRunner(private val service: GameAccessibilityService) {
                     break
                 }
 
+                if (!isRunning.get() || !isLoopRunning.get() || !globalLoopRunning.get()) {
+                    service.log("循环已停止，退出")
+                    break
+                }
+
+                // ====== 循环模式账号报告收集 ======
+                val loopAccountName = config.accounts.firstOrNull()?.username
+                    ?: "循环账号#$currentLoop"
+                startAccountReport(loopAccountName)
                 executeTasksByMode(config)
+                flushCurrentAccount()
+
+                if (!isRunning.get() || !isLoopRunning.get() || !globalLoopRunning.get()) {
+                    service.log("循环已停止，退出")
+                    break
+                }
 
                 service.log("退出登录...")
                 val settingsPage = homePage.enterSetting()
@@ -433,59 +593,79 @@ class TaskRunner(private val service: GameAccessibilityService) {
         return true
     }
 
-    private suspend fun executeTasksByMode(config: TaskConfig) {
-        when (config.mode) {
-            RunMode.DAILY_ACTIVITY -> {
-                if (config.dailyTaskIds.isNotEmpty()) {
-                    service.log("执行日常任务: ${config.dailyTaskIds}")
-                    val dailyResults = dailyTasksScript.runTasks(config.dailyTaskIds)
-                    service.log("日常任务结果: $dailyResults")
-                }
-                if (config.activityIds.isNotEmpty()) {
-                    service.log("执行活动奖励: ${config.activityIds}")
-                    val activityResults = activityScript.runActivities(
-                        config.activityIds,
-                        config.activityOptions
-                    )
-                    service.log("活动奖励结果: $activityResults")
-                }
-            }
-            RunMode.DUNGEON -> {
-                if (config.dungeonConfigs.isNotEmpty()) {
-                    service.log("执行副本挑战: ${config.dungeonConfigs}")
-                    val dungeonResults = dungeonScript.runDungeons(config.dungeonConfigs)
-                    service.log("副本挑战结果: $dungeonResults")
-                }
-            }
+    private suspend fun executeTasksByMode(config: TaskConfig): Map<String, TaskResult> {
+        if (!isRunning.get()) {
+            throw CancellationException("用户停止")
         }
+
+        val mergedResults = mutableMapOf<String, TaskResult>()
+
+        // ✅ 执行顺序：日常 → 活动 → 副本
+        if (config.dailyTaskIds.isNotEmpty()) {
+            if (!isRunning.get()) throw CancellationException("用户停止")
+            service.log("执行日常任务: ${config.dailyTaskIds}")
+            val dailyResults = dailyTasksScript.runTasks(config.dailyTaskIds)
+            mergedResults.putAll(dailyResults)
+            if (collectReports) currentDailyTasks.putAll(dailyResults)
+            service.log("日常任务结果: ${dailyResults.map { "${it.key}=${if (it.value.success) "✅" else "❌"}" }}")
+        }
+
+        if (config.activityIds.isNotEmpty()) {
+            if (!isRunning.get()) throw CancellationException("用户停止")
+            service.log("执行活动奖励: ${config.activityIds}")
+            val activityResults = activityScript.runActivities(config.activityIds, config.activityOptions)
+            mergedResults.putAll(activityResults)
+            if (collectReports) currentActivityTasks.putAll(activityResults)
+            service.log("活动奖励结果: ${activityResults.map { "${it.key}=${if (it.value.success) "✅" else "❌"}" }}")
+        }
+
+        if (config.dungeonConfigs.isNotEmpty()) {
+            if (!isRunning.get()) throw CancellationException("用户停止")
+            service.log("执行副本挑战: ${config.dungeonConfigs}")
+            val dungeonResults = dungeonScript.runDungeons(config.dungeonConfigs)
+            mergedResults.putAll(dungeonResults)
+            if (collectReports) currentDungeonTasks.putAll(dungeonResults)
+            service.log("副本挑战结果: ${dungeonResults.map { "${it.key}=${if (it.value.success) "✅" else "❌"}" }}")
+        }
+
+        return mergedResults
     }
 
     fun pause() {
         if (!isRunning.get()) return
         isPaused.set(true)
         service.log("暂停执行")
+        service.updateStatus("已暂停")
     }
 
     fun resume() {
         if (!isRunning.get()) return
         isPaused.set(false)
         service.log("继续执行")
+        service.updateStatus("运行中...")
     }
 
     fun stop() {
         service.log("🛑 用户手动停止脚本")
+        // 第一步：立即设置所有停止标志，确保循环能检测到
         isRunning.set(false)
         isPaused.set(false)
         isLoopRunning.set(false)
         globalLoopRunning.set(false)
-
+    
+        // 第二步：取消协程
         val job = currentJob.get()
         if (job != null && job.isActive) {
             service.log("正在取消协程...")
             job.cancel(CancellationException("用户手动停止"))
         }
-        currentJob.set(null)
+        if (currentRunner === this) {
+            currentRunner = null
+        }
         service.updateStatus("已停止")
+    
+        // 清除协程引用
+        currentJob.set(null)
     }
 
     private suspend fun runMultiAccount(config: TaskConfig) {
@@ -525,11 +705,15 @@ class TaskRunner(private val service: GameAccessibilityService) {
         account: AccountInfo,
         config: TaskConfig
     ): Boolean {
+        // ====== 开始收集此账号报告 ======
+        startAccountReport(account.username)
+
         return try {
             service.log("登录账号: ${account.username}")
             service.updateStatus("登录 ${account.username}...")
             if (!loginPage.login(account.username, account.password)) {
                 service.log("❌ 登录失败")
+                flushCurrentAccount(success = false)
                 return false
             }
 
@@ -555,10 +739,15 @@ class TaskRunner(private val service: GameAccessibilityService) {
             }
 
             service.log("✅ 账号 ${account.username} 执行完成")
+            flushCurrentAccount(success = true)
             true
 
+        } catch (ce: CancellationException) {
+            flushCurrentAccount(success = false)
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("❌ 账号执行异常: ${e.message}")
+            flushCurrentAccount(success = false)
             false
         }
     }
@@ -570,5 +759,76 @@ class TaskRunner(private val service: GameAccessibilityService) {
         while (isPaused.get()) {
             safeDelay(500)
         }
+    }
+
+    // ==================== 邮件报告辅助方法 ====================
+
+    /** 开始收集一个账号的执行数据 */
+    private fun startAccountReport(accountName: String) {
+        if (!collectReports) return
+        if (currentAccountName.isNotEmpty() &&
+            (currentDailyTasks.isNotEmpty() || currentActivityTasks.isNotEmpty() || currentDungeonTasks.isNotEmpty())) {
+            flushCurrentAccount()
+        }
+        currentAccountName = accountName
+        currentAccountStart = System.currentTimeMillis()
+        currentDailyTasks.clear()
+        currentActivityTasks.clear()
+        currentDungeonTasks.clear()
+    }
+
+    /**
+     * 结束当前账号的报告收集，累积到 accountReports 列表
+     */
+    private fun flushCurrentAccount(success: Boolean = true) {
+        if (!collectReports || currentAccountName.isEmpty()) return
+
+        val durationMs = System.currentTimeMillis() - currentAccountStart
+
+        accountReports.add(
+            AccountReport(
+                account = currentAccountName,
+                dailyTasks = currentDailyTasks.toMap(),
+                activityTasks = currentActivityTasks.toMap(),
+                dungeonTasks = currentDungeonTasks.toMap(),
+                totalDurationMs = durationMs
+            )
+        )
+
+        val total = currentDailyTasks.size + currentActivityTasks.size + currentDungeonTasks.size
+        service.log("📊 账号报告已收集: ${currentAccountName}, 耗时 ${EmailSender.formatDurationHMS(durationMs)}, " +
+                "$total 个任务 (日${currentDailyTasks.size} 活${currentActivityTasks.size} 副${currentDungeonTasks.size})")
+
+        currentAccountName = ""
+        currentDailyTasks.clear()
+        currentActivityTasks.clear()
+        currentDungeonTasks.clear()
+    }
+
+    /** 构建 EmailReport 并发送邮件（collectReports=true 时才会被调用） */
+    private suspend fun sendEmailReport() {
+        if (!collectReports) return
+
+        val config = runConfig ?: run {
+            android.util.Log.w("TaskRunner", "runConfig 为空，跳过邮件发送")
+            return
+        }
+        if (accountReports.isEmpty()) {
+            android.util.Log.w("TaskRunner", "没有账号报告数据，跳过邮件发送")
+            return
+        }
+
+        val endTime = System.currentTimeMillis()
+
+        val report = EmailReport(
+            startTime = runStartTime,
+            endTime = endTime,
+            runMode = config.runMode,
+            accounts = accountReports.toList()
+        )
+
+        val receiverEmail = ConfigManager.getInstance().getReceiverEmail()
+        service.log("📧 准备发送邮件报告: ${accountReports.size} 个账号 → $receiverEmail")
+        EmailSender.sendReport(report, receiverEmail)
     }
 }

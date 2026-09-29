@@ -166,6 +166,7 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
             if (clicked_input) {
                 Log.d(TAG, "✅ 通过图像识别点击聊天输入框（耗时 ${System.currentTimeMillis() - startTime}ms）")
                 inputByAdb("虚道")
+                delay(300)
                 val clicked_ok = clickImageOpencv(
                     templateFileName = TEMPLATE_PAGE_CHAT_OK,
                     region = CHAT_OK_REGION,
@@ -212,7 +213,6 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
             // 200,680,500,510
             if (clicked_emoji) {
                 Log.d(TAG, "✅ 通过图像识别点击表情按钮（耗时 ${System.currentTimeMillis() - startTime}ms）")
-                delay(500)
                 val clicked_emoji28 = clickImageOpencv(
                     templateFileName = TEMPLATE_PAGE_EMOJI28,
                     region = EMOJI_REGION,
@@ -220,9 +220,8 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                 )
                 if (clicked_emoji28){
                     Log.d(TAG, "✅ 通过图像识别点击第28个表情（耗时 ${System.currentTimeMillis() - startTime}ms）")
-                    delay(500)
                     tapPercent(0.035f,0.76f)
-                    delay(500)
+                    delay(300)
                     val clicked_ok = clickImageOpencv(
                         templateFileName = TEMPLATE_PAGE_CHAT_OK,
                         region = CHAT_OK_REGION,
@@ -231,11 +230,6 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
                     if (clicked_ok) {
                         Log.d(TAG, "✅ 通过图像识别点击发送聊天（耗时 ${System.currentTimeMillis() - startTime}ms）")
-                        delay(500)
-//                        // ✅ 最佳选择循环三次点击返回首页
-//                        repeat(3) {
-//                            tapPercent(0.035f, 0.96f)
-//                        }
                         return true
                     }else{
                         Log.d(TAG, "❌ 未找到发送聊天按钮")
@@ -276,7 +270,6 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                     TAG,
                     "✅ 通过图像识别点击求助按钮（耗时 ${System.currentTimeMillis() - startTime}ms）"
                 )
-                delay(1000)
 
                 // 选择魏国碎片
                 clickImageOpencv(
@@ -284,7 +277,6 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                     region = SELECTOR_REGION,
                     threshold = 0.4f
                 )
-                delay(1000)
 
                 // 选择元宝
                 clickImageOpencv(
@@ -292,7 +284,6 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                     region = SELECTOR_REGION,
                     threshold = 0.8f
                 )
-                delay(1000)
 
                 // 点击确定
                 val clAid = clickImageOpencv(
@@ -302,7 +293,6 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                 )
                 if (clAid){
                     Log.d(TAG, "求助提交成功")
-                    delay(1000)
                     return true
                 }
 
@@ -329,7 +319,6 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (clicked) {
             Log.d(TAG, "✅ 点击援助按钮成功")
-            delay(300)
 
             var successCount = 0
             while (successCount < 5) {
@@ -384,7 +373,6 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
             if (clicked) {
                 Log.d(TAG, "✅ 通过图像识别点击军团按钮成功")
-                delay(300)
 
                 // ✅ 执行军团求助
                 val aidSuccess = aidHelp()
@@ -436,7 +424,6 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
 
             if (clicked) {
                 Log.d(TAG, "✅ 通过图像识别点击联盟按钮成功")
-                delay(300)
 
                 // ✅ 执行联盟援助
                 val aidSuccess = aidHelp()

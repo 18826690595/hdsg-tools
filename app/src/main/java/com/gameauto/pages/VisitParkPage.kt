@@ -84,7 +84,6 @@ class VisitParkPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 游园 成功")
-            delay(1000)
             return true
 
         }
@@ -107,7 +106,6 @@ class VisitParkPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 游园按钮 成功")
-            delay(1000)
             return true
 
         }
@@ -130,7 +128,6 @@ class VisitParkPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 确定按钮 成功")
-            delay(1000)
             return true
 
         }
@@ -153,7 +150,6 @@ class VisitParkPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 挑战按钮 成功")
-            delay(1000)
             return BattlePage(service)
 
         }
@@ -176,7 +172,6 @@ class VisitParkPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 打开按钮 成功")
-            delay(1000)
             return true
         }
         Log.w(TAG, "打开按钮 失败")

@@ -1,7 +1,11 @@
 package com.gameauto.scripts
 
+import com.gameauto.pages.CampPage
 import com.gameauto.pages.HomePage
 import com.gameauto.service.GameAccessibilityService
+import com.gameauto.utils.TaskNameMap
+import com.gameauto.utils.TaskResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -28,17 +32,21 @@ class ActivityScript(private val service: GameAccessibilityService) {
      * 执行活动奖励列表
      * @param activityIds 勾选的活动ID列表
      * @param subOptions 每个活动的子选项（免费奖励、元宝奖励等）
+     * @return Map<activityId, TaskResult> 包含每个活动的执行状态和耗时
      */
     suspend fun runActivities(
         activityIds: List<String>,
         subOptions: Map<String, List<String>>
-    ): Map<String, Boolean> {
-        val results = mutableMapOf<String, Boolean>()
+    ): Map<String, TaskResult> {
+        val results = mutableMapOf<String, TaskResult>()
         
         for (activityId in activityIds) {
             val options = subOptions[activityId] ?: listOf("free_reward")
+            val startMs = System.currentTimeMillis()
             val success = runActivity(activityId, options)
-            results[activityId] = success
+            val durationMs = System.currentTimeMillis() - startMs
+            val taskName = TaskNameMap.get(activityId)
+            results[activityId] = TaskResult(activityId, taskName, success, durationMs)
         }
         
         return results
@@ -60,10 +68,11 @@ class ActivityScript(private val service: GameAccessibilityService) {
 //                    "zhulu" -> runZhuluActivity(options)
                     "bogu" -> runBoguActivity(options)
                     "shenshou" -> runShenshouActivity(options)
+                    "camp" -> runCampActivity(options)
 //                    "shengling" -> runShenglingActivity(options)
 //                    "libinmoma" -> runLibinmomaActivity(options)
 //                    "jingzhentu" -> runJingzhentuActivity(options)
-//                    "zhenling" -> runZhenlingActivity(options)
+                    "zhenling" -> runZhenlingActivity(options)
 //                    "lianmeng" -> runLianmengActivity(options)
                     
                     else -> {
@@ -71,6 +80,8 @@ class ActivityScript(private val service: GameAccessibilityService) {
                         false
                     }
                 }
+            } catch (ce: CancellationException) {
+                throw ce  // ← 协程取消必须 rethrow
             } catch (e: Exception) {
                 service.log("活动执行失败: $activityId, ${e.message}")
                 false
@@ -79,6 +90,14 @@ class ActivityScript(private val service: GameAccessibilityService) {
     }
     
     // ==================== 具体活动方法 ====================
+
+    /**
+     * 判断子选项是否启用（没选任何子选项 → 默认全部启用，向后兼容）
+     */
+    private fun hasSubOption(options: List<String>, vararg ids: String): Boolean {
+        if (options.isEmpty()) return true
+        return ids.any { it in options }
+    }
 
     /**
      * 天降鸿运活动
@@ -97,19 +116,24 @@ class ActivityScript(private val service: GameAccessibilityService) {
                 return false
             }
 
-
-            if (activityPage.getFree()){
-                activityPage.goAcquire()
+            // ✅ 根据用户选择决定是否领取免费奖励
+            if (hasSubOption(options, "free")) {
+                if (activityPage.getFree()){
+                    activityPage.goAcquire()
+                }
             }
 
-            if (activityPage.goSyceeBuy()){
-                activityPage.goYes()
-                activityPage.goAcquire()
-
+            // ✅ 根据用户选择决定是否领取元宝奖励
+            if (hasSubOption(options, "yuanbao")) {
+                if (activityPage.goSyceeBuy()){
+                    activityPage.goYes()
+                    activityPage.goAcquire()
+                }
             }
-
 
             true
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             service.log("鸿运任务失败 失败: ${e.message}")
             false
@@ -129,7 +153,6 @@ class ActivityScript(private val service: GameAccessibilityService) {
             }
             // 活动购买操作
             for (index in 0 until 2){
-                // 第二次切换到傲世神魔页
                 if (index == 1){
                     activityPage.goDiHun()
                 }
@@ -138,22 +161,23 @@ class ActivityScript(private val service: GameAccessibilityService) {
                     return false
                 }
 
-
-                if (activityPage.getFree()){
-                    activityPage.goAcquire()
+                if (hasSubOption(options, "free")) {
+                    if (activityPage.getFree()){
+                        activityPage.goAcquire()
+                    }
                 }
 
-                if (activityPage.getSycee()){
-                    activityPage.goAcquire()
-
+                if (hasSubOption(options, "yuanbao")) {
+                    if (activityPage.getSycee()){
+                        activityPage.goAcquire()
+                    }
                 }
                 activityPage.goCloseBuy()
-
-
-
             }
 
             true
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             service.log("帝魂帝尊活动失败: ${e.message}")
             false
@@ -179,11 +203,41 @@ class ActivityScript(private val service: GameAccessibilityService) {
                 return true
             }
             false
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
-            service.log("神兽降世失败: ${e.message}")
+            service.log("奋揭皇榜失败: ${e.message}")
             false
         }
     }
+
+
+    /**
+     * 阵营夺魁活动
+     */
+    private suspend fun runCampActivity(options: List<String>): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val CampPage = homePage.enterCamp()
+            if (CampPage == null){
+                service.log("❌ 进入阵营夺魁活动失败")
+                return false
+            }
+            CampPage.goRegistration()
+            if(CampPage.goRegistration()) {
+                service.log("阵营夺魁报名任务完成")
+                CampPage.goOpencvBack()
+                return true
+            }
+            false
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
+        } catch (e: Exception) {
+            service.log("阵营夺魁失败: ${e.message}")
+            false
+        }
+    }
+
     
     /**
      * 傲世神魔活动
@@ -196,9 +250,7 @@ class ActivityScript(private val service: GameAccessibilityService) {
                 service.log("进入傲世神魔页面失败")
                 return false
             }
-            // 活动购买操作
             for (index in 0 until 2){
-                // 第二次切换到傲世神魔页
                 if (index == 1){
                     activityPage.goShenMo()
                 }
@@ -207,22 +259,23 @@ class ActivityScript(private val service: GameAccessibilityService) {
                     return false
                 }
 
-
-                if (activityPage.getFree()){
-                    activityPage.goAcquire()
+                if (hasSubOption(options, "free")) {
+                    if (activityPage.getFree()){
+                        activityPage.goAcquire()
+                    }
                 }
 
-                if (activityPage.getSycee()){
-                    activityPage.goAcquire()
-
+                if (hasSubOption(options, "yuanbao")) {
+                    if (activityPage.getSycee()){
+                        activityPage.goAcquire()
+                    }
                 }
                 activityPage.goCloseBuy()
-
-
-
             }
 
             true
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             service.log("傲世神魔失败: ${e.message}")
             false
@@ -256,38 +309,37 @@ class ActivityScript(private val service: GameAccessibilityService) {
                 service.log("进入野外失败: ${outdoorPage}")
                 return false
             }
-            // 滑动到底部
             outdoorPage.gobottom()
-            // 进入博古通今
             val boGuPage = outdoorPage.goBoGu()
             if (boGuPage == null){
                 service.log("进入博古通今失败: ${boGuPage}")
                 return false
             }
-            // 进入寻经问道
             val activityPage = boGuPage.goReason()
             if (activityPage == null){
                 service.log("进入活动购买页面失败: ${activityPage}")
                 return false
             }
 
-            // 购买礼包操作
             if (!activityPage.getGift()){
                 return false
             }
 
-
-            if (activityPage.getFree()){
-                activityPage.goAcquire()
+            if (hasSubOption(options, "free")) {
+                if (activityPage.getFree()){
+                    activityPage.goAcquire()
+                }
             }
 
-            if (activityPage.getSycee()){
-                activityPage.goAcquire()
-
+            if (hasSubOption(options, "yuanbao")) {
+                if (activityPage.getSycee()){
+                    activityPage.goAcquire()
+                }
             }
-
 
             true
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             service.log("博古通今失败: ${e.message}")
             false
@@ -316,21 +368,25 @@ class ActivityScript(private val service: GameAccessibilityService) {
                 service.log("进入神兽页面失败: ")
                 return false
             }
-            // 购买礼包操作
+
             if (!activityPage.getGift()){
                 return false
             }
 
-
-            if (activityPage.getFree()){
-                activityPage.goAcquire()
+            if (hasSubOption(options, "free")) {
+                if (activityPage.getFree()){
+                    activityPage.goAcquire()
+                }
             }
 
-            if (activityPage.getSycee()){
-                activityPage.goAcquire()
-
+            if (hasSubOption(options, "yuanbao")) {
+                if (activityPage.getSycee()){
+                    activityPage.goAcquire()
+                }
             }
             true
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             service.log("神兽降世失败: ${e.message}")
             false
@@ -385,21 +441,50 @@ class ActivityScript(private val service: GameAccessibilityService) {
 //        }
 //    }
 //
-//    /**
-//     * 净世真灵活动
-//     */
-//    private suspend fun runZhenlingActivity(options: List<String>): Boolean {
-//        return try {
-//            homePage.goHome()
-//            val activityPage = homePage.enterActivity()
-//            val success = activityPage.doActivityReward("zhenling", options)
-//            activityPage.backToHome()
-//            success
-//        } catch (e: Exception) {
-//            service.log("净世真灵失败: ${e.message}")
-//            false
-//        }
-//    }
+
+
+    /**
+     * 净世真灵活动
+     */
+    private suspend fun runZhenlingActivity(options: List<String>): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val activityPage = homePage.enterSpiritActivity()
+            if (activityPage == null){
+                service.log("进入 净世真灵活动 页面失败")
+                return false
+            }
+            for (index in 0 until 2){
+                if (index == 1){
+                    activityPage.goBeiMing()
+                }
+
+                if (!activityPage.getGift()){
+                    return false
+                }
+
+                if (hasSubOption(options, "free")) {
+                    if (activityPage.getFree()){
+                        activityPage.goAcquire()
+                    }
+                }
+
+                if (hasSubOption(options, "yuanbao")) {
+                    if (activityPage.getSycee()){
+                        activityPage.goAcquire()
+                    }
+                }
+                activityPage.goCloseBuy()
+            }
+
+            true
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            service.log("净世真灵活动失败: ${e.message}")
+            false
+        }
+    }
 
 
 

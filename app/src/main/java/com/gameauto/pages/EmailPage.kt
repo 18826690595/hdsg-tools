@@ -115,13 +115,11 @@ class EmailPage(
             ?: findNodeByText("收益领取")
             ?: findNodeByText("领取收益")
         if (idleBtn != null && clickNodeSafe(idleBtn)) {
-            delay(1500)
             return true
         }
         
         // 方式2：图像识别点击
         if (clickByTemplateFile("idle_reward_btn.png", 0.8f)) {
-            delay(1500)
             return true
         }
         
@@ -138,19 +136,16 @@ class EmailPage(
         // 方式1：点击"全部领取"按钮
         val claimBtn = findNodeByText("全部领取") ?: findNodeByText("领取")
         if (claimBtn != null && clickNodeSafe(claimBtn)) {
-            delay(1500)
             return true
         }
         
         // 方式2：图像识别点击
         if (clickByTemplateFile("claim_all_btn.png", 0.8f)) {
-            delay(1500)
             return true
         }
         
         // 方式3：坐标点击
         if (tapPercent(CLAIM_ALL_X, CLAIM_ALL_Y)) {
-            delay(1500)
             return true
         }
         

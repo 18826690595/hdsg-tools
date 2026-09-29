@@ -55,6 +55,15 @@ android {
             version = "3.22.1"
         }
     }
+
+    // JavaMail 依赖会带入重复的 META-INF 文件，需要排除
+    packaging {
+        resources {
+            excludes += "/META-INF/NOTICE.md"
+            excludes += "/META-INF/LICENSE.md"
+            excludes += "/META-INF/*.kotlin_module"
+        }
+    }
 }
 
 dependencies {
@@ -92,5 +101,8 @@ dependencies {
     // 中文识别（推荐）
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
 
+    // ✅ JavaMail for QQ SMTP 邮件发送
+    implementation("com.sun.mail:android-mail:1.6.7")
+    implementation("com.sun.mail:android-activation:1.6.7")
 
 }

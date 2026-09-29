@@ -38,6 +38,7 @@ object Constants {
     const val PREF_ACTIVITIES = "activities"
     const val PREF_DUNGEON_TASKS = "dungeon_tasks"
     const val PREF_ACCOUNTS = "accounts"
+    const val PREF_ACCOUNT_GROUPS = "account_groups"
     const val PREF_RUN_ORDER = "run_order"
     const val PREF_AUTO_START = "auto_start"
     const val PREF_NOTIFICATION = "notification_enabled"
@@ -50,6 +51,7 @@ object Constants {
     const val ACTION_STOP_SCRIPT = "com.gameauto.STOP_SCRIPT"
     const val ACTION_STOP_LOOP = "com.gameauto.STOP_LOOP"
     const val ACTION_UPDATE_STATUS = "com.gameauto.UPDATE_STATUS"
+    const val ACTION_SCRIPT_STOPPED = "com.gameauto.SCRIPT_STOPPED"
     
     // 通知 ID
     const val NOTIFICATION_ID_RUNNING = 1001

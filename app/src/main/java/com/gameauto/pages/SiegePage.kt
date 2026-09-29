@@ -76,7 +76,6 @@ class SiegePage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goLevy(): Boolean {
         Log.d(TAG, "攻城奖励")
-        delay(500)
 
         // 点击征收
         val clicked =  clickImageOpencv(
@@ -86,7 +85,6 @@ class SiegePage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked){
             Log.w(TAG, "点击征收成功")
-            delay(2000)
 
             // 点击领取
             val clicked =  clickImageOpencv(
@@ -96,7 +94,6 @@ class SiegePage(service: GameAccessibilityService) : BasePage(service) {
             )
             if (clicked){
                 Log.w(TAG, "点击领取成功")
-                delay(1000)
                 repeat(2) { index ->
                     tapPercent(0.3f, 0.95f)
                     delay(1000)

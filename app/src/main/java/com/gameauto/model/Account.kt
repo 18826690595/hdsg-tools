@@ -3,7 +3,7 @@ package com.gameauto.model
 import com.google.gson.annotations.SerializedName
 
 /**
- * 账号模型
+ * 账号模型（单个账号）
  */
 data class Account(
     val id: Long = System.currentTimeMillis(),  // 账号ID（时间戳）
@@ -15,6 +15,33 @@ data class Account(
     val order: Int = 0,                         // 执行顺序
     val lastRunTime: Long = 0L                  // 上次执行时间
 )
+
+/**
+ * 账号组模型 — 一组批量账号的集合（如 test01~test100）
+ * 界面上以一行展示，运行时展开为 List<Account>
+ */
+data class AccountGroup(
+    val id: Long = System.currentTimeMillis(),
+    val displayName: String,                    // 显示名，如 "test01~test100"
+    val baseUsername: String,                  // 基础账号名，如 "test"
+    val suffixPattern: String,                 // 后缀模式，如 "01-100" 或 "a,b,c"
+    val password: String = "",                 // 统一密码
+    val remark: String = "",                   // 备注
+    var isEnabled: Boolean = true              // 整组是否启用
+) {
+    /** 运行时展开为账号列表 */
+    fun generateAccounts(): List<Account> {
+        val config = BatchAccountConfig(
+            baseUsername = baseUsername,
+            suffixPattern = suffixPattern,
+            password = password
+        )
+        return config.generateAccounts().map { it.copy(isEnabled = isEnabled) }
+    }
+
+    /** 统计组内账号数量 */
+    fun accountCount(): Int = generateAccounts().size
+}
 
 /**
  * 批量账号配置

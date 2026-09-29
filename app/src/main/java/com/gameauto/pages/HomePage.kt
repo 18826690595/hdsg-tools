@@ -18,7 +18,11 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         // 强制弹窗2
         const val HOME_PAGE_POUPS2 = "templates/home_page/popups2.png"
         // 联系客服弹窗（每周弹）
-        const val HOME_PAGE_POUPS3 = "templates/home_page/popups3.png"
+        const val HOME_PAGE_CODE = "templates/home_page/code.png"
+        // 联系客服不再提醒
+        const val HOME_PAGE_CODE_NOT = "templates/home_page/code_not.png"
+        // 关闭联系客服弹窗
+        const val HOME_PAGE_CODE_X = "templates/home_page/code_x.png"
 
         // 好友入口
         const val HOME_PAGE_FRIENDS = "templates/home_page/friends.png"
@@ -39,8 +43,16 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         const val HOME_PAGE_DEMON = "templates/home_page/demon.png"
         // 帝魂入口
         const val HOME_PAGE_DI_HUN = "templates/home_page/diHun.png"
+        // 真灵
+        const val HOME_SPIRIT = "templates/home_page/Spirit.png"
         // 皇榜
         const val HOME_PAGE_ROYAL_DECREE = "templates/home_page/royalDecree.png"
+        // 充值页面
+        const val HOME_RECHARGE = "templates/home_page/Recharge.png"
+        // 福利页面
+        const val HOME_WELFARE = "templates/home_page/Welfare.png"
+        // 阵营夺魁
+        const val HOME_CAMP = "templates/home_page/camp.png"
 
         // 入口Conquest
         const val HOME_CONQUEST = "templates/home_page/conquest.png"
@@ -144,7 +156,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         private val POPUP_TEMPLATES = listOf(
             HOME_PAGE_POUPS1,
             HOME_PAGE_POUPS2,
-            HOME_PAGE_POUPS3
+            HOME_PAGE_CODE
         )
 
         // 首页导航元素位置（百分比）
@@ -314,6 +326,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
         val startTime = System.currentTimeMillis()
         var popup1Closed = false
+        var popup3Closed = false
         var popup2ClosedCount = 0
 
         while (System.currentTimeMillis() - startTime < timeout) {
@@ -321,7 +334,41 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             // 点击一下返回，防止其他弹窗阻碍检测
             tapPercent(0.05f, 0.97f)
 
-            // ========== 1. 优先处理弹窗1（遮挡层） ==========
+            // ========== 1. 优先处理联系客服弹窗（每周出现，有勾选不再提醒） ==========
+            if (!popup3Closed) {
+                val codePopup = hasImageOpencv(
+                    templateFileName = HOME_PAGE_CODE,
+                    threshold = 0.8f
+                )
+
+                if (codePopup) {
+                    Log.d(TAG, "✅ 检测到联系客服弹窗，执行返回操作")
+                    val codeNotBtn = clickImageOpencv(
+                        templateFileName = HOME_PAGE_CODE_NOT,
+                        timeoutMs = timeout,
+                        threshold = 0.8f
+                    )
+                    if (codeNotBtn) {
+                        Log.d(TAG, "✅ 已勾选不再提醒")
+                        val closeX = clickImageOpencv(
+                            templateFileName = HOME_PAGE_CODE_X,
+                            timeoutMs = timeout,
+                            threshold = 0.8f
+                        )
+                        if (closeX) {
+                            popup3Closed = true
+                            delay(500)
+                            Log.d(TAG, "✅ 联系客服弹窗已关闭")
+                        }
+                    }
+                } else {
+                    popup3Closed = true  // ✅ 修复：没检测到联系客服弹窗，标记 popup3 已处理，不影响 popup1
+                    Log.d(TAG, "未检测到联系客服弹窗")
+                }
+            }
+
+
+            // ========== 2. 优先处理弹窗1（强制弹窗，遮挡层） ==========
             if (!popup1Closed) {
                 val hasPopup1 = hasImageOpencv(
                     templateFileName = HOME_PAGE_POUPS1,
@@ -343,8 +390,8 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
                 }
             }
 
-            // ========== 2. 检测并关闭弹窗2 ==========
-            if (popup1Closed) {
+            // ========== 3. 检测并关闭弹窗2（必须等 popup1 + popup3 都处理完） ==========
+            if (popup1Closed && popup3Closed) {
                 val closed2 = clickImageOpencv(
                     templateFileName = HOME_PAGE_POUPS2,
                     region = POUPS2_REGION,
@@ -376,7 +423,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         }
 
         Log.d(TAG, "⏳ 弹窗检测超时")
-        return popup1Closed
+        return popup1Closed && popup3Closed
     }
 
 
@@ -665,6 +712,30 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
     }
 
 
+    // 真灵活动入口
+    suspend fun enterSpiritActivity(): ActivityPage? {
+        if (!goHomeFast()) {
+            Log.w(TAG, "无法回到首页")
+            return null
+        }
+        delay(300)
+
+        // 识别点击净世真灵
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_SPIRIT,
+            region = DEMON_REGION,
+            threshold = 0.8f
+        )
+
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击 真灵 活动入口")
+            delay(1000)
+            return ActivityPage(service)
+        }
+        return null
+    }
+
+
     // 皇榜活动入口
     suspend fun enterRoyalDecree(): RoyalDecreePage? {
         if (!goHomeFast()) {
@@ -711,6 +782,70 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         }
         return null
     }
+
+    // 充值入口、每周每月礼包
+    suspend fun enterRechargePage(): RechargePage? {
+        delay(300)
+
+        // 识别点击充值
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_RECHARGE,
+            region = DEMON_REGION,
+            threshold = 0.8f
+        )
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击充值入口")
+            delay(1000)
+            return RechargePage(service)
+        }
+
+        return null
+    }
+
+
+
+    // 福利入口、每日礼包
+    suspend fun enterWelfarePage(): WelfarePage? {
+        delay(300)
+
+        // 识别点击福利入口
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_WELFARE,
+            region = DEMON_REGION,
+            threshold = 0.8f
+        )
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击福利入口")
+            delay(1000)
+            return WelfarePage(service)
+        }
+
+        return null
+    }
+
+
+
+    // 阵营夺魁
+    suspend fun enterCamp(): CampPage? {
+        delay(300)
+
+        // 识别点击福利入口
+        val clickButtonIcon = clickImageOpencv(
+            templateFileName = HOME_CAMP,
+            region = DEMON_REGION,
+            threshold = 0.8f
+        )
+        if (clickButtonIcon) {
+            Log.d(TAG, "✅ 通过图像识别点击福利入口")
+            delay(1000)
+            return CampPage(service)
+        }
+
+        return null
+    }
+
+
+
 
 
     // 征战入口
@@ -776,7 +911,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
         if (clickButtonIcon) {
             Log.d(TAG, "✅ 通过图像识别点击野外入口")
-            delay(2000)
+            delay(1000)
             return OutDoorPage(service)
         }
 
@@ -828,17 +963,23 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
             Log.d(TAG, "✅ 通过图像识别点击税收入口")
             delay(500)
             // 领取免费税收
-            repeat(5) { index ->
+
+            for (index in 0 until 9){
                 val clickButtonIcon = clickImageOpencv(
                     templateFileName = HOME_FREE_TAX,
                     region = null,
+                    timeoutMs = 1000,
                     threshold = 0.9f
                 )
                 if (clickButtonIcon) {
                     Log.d(TAG, "✅ 领取免费税收成功")
-                    delay(300)
-                }else{
-                    return true
+                    delay(100)
+                    continue
+                }
+
+                // 如果第二次开始没有免费税收则提前退出循环
+                if (index >= 1){
+                    break
                 }
             }
             return true

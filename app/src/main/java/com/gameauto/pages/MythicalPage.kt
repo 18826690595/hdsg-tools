@@ -85,7 +85,6 @@ class MythicalPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 切换到神兽降世 成功")
-            delay(1000)
             return ActivityPage(service)
         }
         Log.w(TAG, "切换到神兽降世 失败")

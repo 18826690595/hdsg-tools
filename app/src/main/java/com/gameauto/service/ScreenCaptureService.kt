@@ -150,7 +150,10 @@ class ScreenCaptureService(private val context: Context) {
             
             if (image == null) {
                 Log.w(TAG, "未获取到 Image")
-                return lastBitmap  // 返回上一次的截图
+                // 返回副本！避免多个调用方拿到同一引用，一个 recycle 后其他全炸
+                return lastBitmap?.let {
+                    if (!it.isRecycled) it.copy(it.config ?: Bitmap.Config.ARGB_8888, false) else null
+                }
             }
             
             // 将 Image 转换为 Bitmap
@@ -187,7 +190,9 @@ class ScreenCaptureService(private val context: Context) {
             
         } catch (e: Exception) {
             Log.e(TAG, "截图异常: ${e.message}")
-            return lastBitmap
+            return lastBitmap?.let {
+                if (!it.isRecycled) it.copy(it.config ?: Bitmap.Config.ARGB_8888, false) else null
+            }
         }
     }
 

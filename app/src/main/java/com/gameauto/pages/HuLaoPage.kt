@@ -89,8 +89,6 @@ class HuLaoPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(BasePage.TAG, "✅ 点击挑战成功")
-            delay(500)
-
             return BattlePage(service)
         }
         return null
@@ -111,8 +109,6 @@ class HuLaoPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(BasePage.TAG, "✅ 点击 恭喜获得弹窗 成功")
-            delay(500)
-
             return true
         }
         return false
@@ -133,7 +129,6 @@ class HuLaoPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(BasePage.TAG, "✅ 点击 升降段弹窗 成功")
-            delay(500)
             return true
         }
         return false
@@ -154,7 +149,6 @@ class HuLaoPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(BasePage.TAG, "✅ 点击 段位奖励 成功")
-            delay(500)
 
             return true
         }

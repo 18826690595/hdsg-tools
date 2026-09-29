@@ -6,6 +6,9 @@ import com.gameauto.pages.HomePage
 import com.gameauto.pages.LegionPage
 import com.gameauto.pages.SiegePage
 import com.gameauto.service.GameAccessibilityService
+import com.gameauto.utils.TaskNameMap
+import com.gameauto.utils.TaskResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -30,19 +33,23 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
 
     /**
      * 执行日常任务列表（单线程串行执行）
+     * @return Map<taskId, TaskResult> 包含每个任务的执行状态和耗时
      */
-    suspend fun runTasks(taskIds: List<String>): Map<String, Boolean> {
+    suspend fun runTasks(taskIds: List<String>): Map<String, TaskResult> {
         // ✅ 统一在 IO 线程执行所有任务
         return withContext(Dispatchers.IO) {
-            val results = mutableMapOf<String, Boolean>()
+            val results = mutableMapOf<String, TaskResult>()
 
             service.log("📋 收到任务列表: $taskIds")  // ✅ 添加这行
 
             for (taskId in taskIds) {
                 service.log("开始执行任务: $taskId")
+                val startMs = System.currentTimeMillis()
                 val success = runTask(taskId)
-                results[taskId] = success
-                service.log("任务 $taskId 执行${if (success) "成功 ✅" else "失败 ❌"}")
+                val durationMs = System.currentTimeMillis() - startMs
+                val taskName = TaskNameMap.get(taskId)
+                results[taskId] = TaskResult(taskId, taskName, success, durationMs)
+                service.log("任务 $taskName 执行${if (success) "成功 ✅" else "失败 ❌"}, 耗时 ${durationMs}ms")
             }
 
             results
@@ -57,14 +64,15 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             when (taskId) {
                 "email" -> runEmailTask()
                 "hang_profit" -> runIdleRewardTask()
-                "daily_gift" -> runDailyGiftTask()
+                "daily_gift" -> runWelfareTask()
+                "weekly_gift" -> runRechargeTask()
                 "vip_reward" -> runVipTask()
                 "arena_3" -> runArenaTask(5)
                 "shop_1" -> runStoreTask()
                 "recruit_1" -> runRecruitTask()
                 "explore" -> runExploreTask(3)
-                "guard_jingzhou" -> runDungeonTask("guard_jingzhou", 1)
-                "yunmeng" -> runDungeonTask("yunmeng", 2)
+                "jingzhou_1" -> runJingzhouTask( 1)
+                "yunmeng_2" -> runCloudDreamTask("yunmeng", 2)
                 "Vientiane_1" -> runDungeonTask("Vientiane", 1)
                 "chat" -> runChatTask()
                 "friendship" -> runFriendGiftTask()
@@ -79,13 +87,15 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 "hulao" -> runHuLaoTask()
                 "sevenStars" -> runSevenStarsTask()
                 "VisitPark" -> runVisitParkTask()
-                "doneTask" -> runTestTask()
+                "doneTask" -> runDoneTask()
 
                 else -> {
                     service.log("未知任务ID: $taskId")
                     false
                 }
             }
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("任务执行失败: $taskId, ${e.message}")
             false
@@ -104,6 +114,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             val success = emailPage.claimAll()
             emailPage.backToHome()
             success
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("领取邮件失败: ${e.message}")
             false
@@ -123,17 +135,24 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             }
             val success = legionPage.goLegion()
             if (success){
-                val battlePage =  legionPage.goRaid()
-                if (battlePage == null){
-                    service.log("进入战斗页面失败")
+
+                if (!legionPage.goRaid()){
+                    service.log("进入副本页面失败")
                     return false
                 }
                 repeat(count) { index ->
+                    val battlePage =  legionPage.goChallenge()
+                    if (battlePage == null){
+                        service.log("进入战斗页面失败")
+                        return false
+                    }
                     battlePage.waitForFightEnd()
                 }
 
             }
             true
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("领取邮件失败: ${e.message}")
             false
@@ -149,12 +168,14 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
 
             val success = homePage.enterTax()
             success
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("领取税收成功: ${e.message}")
             false
         }
     }
-    
+
     /**
      * 征战领取挂机收益
      */
@@ -168,7 +189,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
 
             // 领取挂机收益
 
-            ConquestPage.doDispatchsOptimized()
+            ConquestPage.doRevenue()
 
 
             // 任务派遣
@@ -178,6 +199,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
 
 
             true
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("领取挂机收益失败: ${e.message}")
             false
@@ -187,13 +210,55 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
     /**
      * 领取每日福利礼包
      */
-    private suspend fun runDailyGiftTask(): Boolean {
+    private suspend fun runWelfareTask(): Boolean {
         return try {
-            homePage.goHome()
+            homePage.goHomeFast()
             // TODO: 实现领取每日福利礼包逻辑
-            // homePage.enterGift().claimDailyGift().backToHome()
-            service.log("领取每日福利礼包 - 待实现")
+            val welfarePage = homePage.enterWelfarePage()
+            if (welfarePage == null){
+                service.log("进入福利页面失败")
+                return false
+            }
+            val success = welfarePage.goWelfare()
+            service.log("领取每日奖励成功")
+            success
+
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
+        } catch (e: Exception) {
+            service.log("领取每日福利礼包失败: ${e.message}")
             false
+        }
+    }
+
+    /**
+     * 领取每周每月福利礼包
+     */
+    private suspend fun runRechargeTask(): Boolean {
+        return try {
+            homePage.goHomeFast()
+            // TODO: 实现领取每日福利礼包逻辑
+            val rechargePage = homePage.enterRechargePage()
+            if (rechargePage == null){
+                service.log("进入福利页面失败")
+                return false
+            }
+
+            for (index in 0 until 2){
+                // 第二次领取月奖励
+                if (index == 1){
+                    rechargePage.goMonthly()
+                }
+                // 领取免费
+                rechargePage.goFree()
+                rechargePage.goAcquire()
+                service.log("领取每日奖励成功")
+            }
+
+            true
+
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("领取每日福利礼包失败: ${e.message}")
             false
@@ -215,6 +280,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             val success = vipPage.claimChest()
             service.log("领取VIP奖励成功")
             success
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("领取VIP奖励失败: ${e.message}")
             false
@@ -235,6 +302,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             val success = arenaPage.doChallenge(count)
             success
 
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("竞技场挑战失败: ${e.message}")
             false
@@ -258,6 +327,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             true
 
 
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("商铺购买失败: ${e.message}")
             false
@@ -283,6 +354,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             }
             true
 
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("招募失败: ${e.message}")
             false
@@ -300,6 +373,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             // homePage.enterExplore().doExplore(count).backToHome()
             service.log("快速探索 - 待实现")
             false
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("快速探索失败: ${e.message}")
             false
@@ -328,6 +403,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             service.log(if (successAllianceHelp) "✅ 联盟援助成功" else "❌ 联盟援助失败")
             true
 
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("聊天任务执行失败: ${e.message}")
             false
@@ -351,6 +428,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             service.log(if (successLegionHelp) "✅ 军团援助成功" else "❌ 军团援助失败")
             successLegionHelp
 
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("军团帮助失败: ${e.message}")
             false
@@ -406,6 +485,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             service.log(if (successBattle) "✅ 战斗操作成功" else "❌ 战斗操作成功")
             true
 
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("赠送友情点失败: ${e.message}")
             false
@@ -424,8 +505,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 return false
             }
 
-            // 领取试炼塔奖励
-            if (towerPage.doClaim()) service.log("领取成功") else service.log("领取失败")
+
 
             var allSuccess = true
             // 2. 循环挑战 3 次（业务流程由脚本控制）
@@ -449,10 +529,13 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 }
                 service.log("✅ 第 ${index + 1} 次挑战完成")
             }
-
             service.log(if (allSuccess) "✅ 试炼塔3次挑战全部成功" else "⚠️ 试炼塔部分挑战失败")
+            // 领取试炼塔奖励
+            if (towerPage.doClaim()) service.log("领取成功") else service.log("领取失败")
             allSuccess
 
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("试炼塔任务执行异常: ${e.message}")
             false
@@ -483,11 +566,53 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             val success = vientianePage.goSacrifice()
             outDoorPage.goOpencvBack()
             success
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("副本挑战失败: $dungeonType, ${e.message}")
             false
         }
     }
+
+
+    /**
+     *
+     *
+     * 云梦泽挑战两次
+     */
+    private suspend fun runCloudDreamTask(dungeonType: String, count: Int): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val outDoorPage = homePage.enterOutdoor()
+            if (outDoorPage == null){
+                service.log("❌ 进入野外页面失败")
+                return false
+            }
+            outDoorPage.gotop()
+            val cloudDreamPage = outDoorPage.goCloudDream()
+            if (cloudDreamPage == null) {
+                service.log("进入云梦泽失败: $dungeonType")
+                return false
+            }
+            for (index in 0 until count){
+                val battlePage = cloudDreamPage.goHunt()
+                if (battlePage == null){
+                    service.log("进入战斗失败: $dungeonType")
+                    return false
+                }
+                battlePage.waitForFightEnd()
+            }
+
+
+            outDoorPage.goOpencvBack()
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
+        } catch (e: Exception) {
+            service.log("云梦泽挑战失败: $dungeonType, ${e.message}")
+            false
+        }
+    }
+
 
 
     /**
@@ -510,6 +635,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             val success = siegePage.goLevy()
             outDoorPage.goOpencvBack()
             success
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("攻城任务失败: , ${e.message}")
             false
@@ -537,6 +664,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             val success = boGuPage.goRevenue()
             outDoorPage.goOpencvBack()
             success
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("博古通今任务失败: , ${e.message}")
             false
@@ -563,6 +692,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             val success = chiBiPage.goSweeping()
             outDoorPage.goOpencvBack()
             success
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("博古通今任务失败: , ${e.message}")
             false
@@ -590,6 +721,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             val success = dungeonPage.goDungeon()
             outDoorPage.goOpencvBack()
             success
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("副本扫荡任务失败: , ${e.message}")
             false
@@ -633,6 +766,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             }
             outDoorPage.goOpencvBack()
             true
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("虎牢任务失败: , ${e.message}")
             false
@@ -675,6 +810,8 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             }
 
             true
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("七星遗迹任务失败: , ${e.message}")
             false
@@ -741,14 +878,54 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
 
             visitParkPage.goOpencvBack()
             true
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("红颜游园任务失败: , ${e.message}")
             false
         }
     }
 
+    /**
+     * 守卫荆州挑战
+     */
+    private suspend fun runJingzhouTask(count: Int): Boolean {
+        return try {
+            service.log("守卫荆州 传入次数: $count")
+            homePage.goHomeFast()
+            val outDoorPage = homePage.enterOutdoor()
+            if (outDoorPage == null) {
+                service.log("进入野外失败")
+                return false
+            }
+            val jingZhouPage = outDoorPage.goJingZhou()
+            if (jingZhouPage == null) {
+                service.log("进入守卫荆州失败")
+                return false
+            }
+
+            for (index in 0 until count){
+                val battlePage = jingZhouPage.goChallenge()
+                if (battlePage == null) {
+                    service.log("进入战斗失败")
+                    return false
+                }
+                battlePage.jingZhouPK()
+                service.log("守卫荆州次数: ${index}")
+            }
+
+            true
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
+        } catch (e: Exception) {
+            service.log("守卫荆州失败: ${e.message}")
+            false
+        }
+    }
+
+
     // 一键领取任务奖励
-    private suspend fun runTestTask(): Boolean {
+    private suspend fun runDoneTask(): Boolean {
         return try {
             homePage.goHomeFast()
             val taskPage = homePage.enterTaskDoor()
@@ -762,11 +939,14 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
             taskPage.goOpencvBack()
             success
 
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("一键领取任务奖励失败: , ${e.message}")
             false
         }
     }
+
 
 
 

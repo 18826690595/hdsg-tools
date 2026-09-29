@@ -80,10 +80,7 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
             delay(300)
         }
         return false
-    }
-
-
-    suspend fun pkChallenge(): Boolean {
+    }    suspend fun pkChallenge(): Boolean {
         // 点击对手挑战按钮
         val clickedNoFree = clickImageOpencv(
             templateFileName = TEMPLATE_PK,
@@ -92,7 +89,6 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clickedNoFree) {
             Log.d(TAG, "✅ 挑战对手")
-            delay(2500)
 
 
             // 点击对手挑战按钮
@@ -100,16 +96,19 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
                 templateFileName = TEMPLATE_CONFIRM,
                 region = null,
                 timeoutMs = 12000,
-                threshold = 0.8f
+                threshold = 0.8f,
+                verifyDisappear = true
             )
             if (clickedConfirm) {
                 Log.d(TAG, "✅ 点击确定")
-                delay(1500)
                 return true
             }
         }
         return false
     }
+
+
+
 
 
     /**
@@ -121,9 +120,8 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
         count: Int = 1
     ): Boolean {
         Log.d(TAG, "竞技场操作")
-        delay(300)
         tapPercent(0.33f, 0.20f)
-        delay(500)
+        delay(300)
 
         // 点击竞技场挑战按钮
         val clickedSkip = clickImageOpencv(
@@ -133,11 +131,11 @@ class ArenaPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clickedSkip) {
             Log.d(TAG, "✅ 竞技场挑战")
-            delay(300)
             var retryCount = 0
             while (retryCount< count ){
                 pkChallenge()
                 retryCount++
+                delay(500)
             }
 
         }

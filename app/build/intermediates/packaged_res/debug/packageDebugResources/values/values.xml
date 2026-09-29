@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="run_mode_options">
+        <item>自由模式（手动登录）</item>
+        <item>多号模式（自动登录）</item>
+    </string-array>
     <color name="accent">#FF5722</color>
     <color name="accent_dark">#E64A19</color>
     <color name="background">#F5F5F5</color>

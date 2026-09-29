@@ -4,7 +4,7 @@ package com.gameauto.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
+import android.widget.ImageView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.viewbinding.ViewBinding;
@@ -14,15 +14,15 @@ import java.lang.Override;
 
 public final class FloatingButtonBinding implements ViewBinding {
   @NonNull
-  private final FrameLayout rootView;
+  private final ImageView rootView;
 
-  private FloatingButtonBinding(@NonNull FrameLayout rootView) {
+  private FloatingButtonBinding(@NonNull ImageView rootView) {
     this.rootView = rootView;
   }
 
   @Override
   @NonNull
-  public FrameLayout getRoot() {
+  public ImageView getRoot() {
     return rootView;
   }
 
@@ -47,6 +47,6 @@ public final class FloatingButtonBinding implements ViewBinding {
       throw new NullPointerException("rootView");
     }
 
-    return new FloatingButtonBinding((FrameLayout) rootView);
+    return new FloatingButtonBinding((ImageView) rootView);
   }
 }

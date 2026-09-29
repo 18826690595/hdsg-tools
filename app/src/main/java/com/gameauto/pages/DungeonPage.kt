@@ -2,9 +2,6 @@
 package com.gameauto.pages
 
 import android.util.Log
-import com.gameauto.pages.HomePage.Companion.HOME_PAGE_POUPS1
-import com.gameauto.pages.HomePage.Companion.HOME_PAGE_POUPS2
-import com.gameauto.pages.HomePage.Companion.HOME_PAGE_POUPS3
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtilsOpencv
 
@@ -89,7 +86,6 @@ class DungeonPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goSweeping(): Boolean {
         Log.d(TAG, "扫荡操作")
-        delay(500)
         // 点击祭祀入口
         val confirm = clickImageOpencv(
             templateFileName = TEMPLATE_SWEEPING,
@@ -99,7 +95,6 @@ class DungeonPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 扫荡 成功")
-            delay(1000)
             return true
         }
 
@@ -110,13 +105,11 @@ class DungeonPage(service: GameAccessibilityService) : BasePage(service) {
 
 
 
-
     /**
      * 选择副本扫荡
      */
     suspend fun goDungeon(): Boolean {
         Log.d(TAG, "选择副本扫荡")
-        delay(500)
 
         for (index in 0 until 6) {
             // 扫荡
@@ -128,6 +121,7 @@ class DungeonPage(service: GameAccessibilityService) : BasePage(service) {
                 Log.d(TAG, "❌ 第${index}次扫荡 失败，结束循环")
                 break  // 直接结束整个循环
             }
+            delay(500)
         }
 
 
@@ -143,7 +137,6 @@ class DungeonPage(service: GameAccessibilityService) : BasePage(service) {
 
             if (confirm) {
                 Log.d(TAG, "✅ 选择副本${template} 成功")
-                delay(1500)
                 for (index in 0 until 6) {
                     // 扫荡
                     if (goSweeping()) {
@@ -154,8 +147,10 @@ class DungeonPage(service: GameAccessibilityService) : BasePage(service) {
                         Log.d(TAG, "❌ 第${index}次扫荡 失败，结束循环")
                         break  // 直接结束整个循环
                     }
+                    delay(500)
                 }
             }
+            delay(500)
         }
 
         return true

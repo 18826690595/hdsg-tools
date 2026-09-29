@@ -7,58 +7,51 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.PixelFormat
 import android.os.Build
-import android.provider.Settings
+import android.os.Process
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.ImageButton
-import android.widget.LinearLayout
 import android.widget.TextView
+import com.gameauto.ConfigManager
 import com.gameauto.Constants
 import com.gameauto.R
+import com.gameauto.model.Account
+import com.gameauto.scripts.TaskRunner
 
 /**
  * 悬浮窗服务
- * 功能：
- * - 显示悬浮球，可拖动
- * - 点击展开控制面板
- * - 开始/停止脚本运行
- * - 返回主应用
+ *
+ * 3 个状态 × 3 个按钮：
+ *   IDLE    → [运行 ▶️] [隐藏] [退出]
+ *   RUNNING → [暂停 ⏸️] [停止 ⏹️] [退出]
+ *   PAUSED  → [继续 ▶️] [停止 ⏹️] [退出]
  */
 class FloatingService : android.app.Service() {
 
-
-
     private lateinit var windowManager: WindowManager
     private var floatingButton: View? = null
+    private var floatingParams: WindowManager.LayoutParams? = null
     private var controlPanel: View? = null
-    private var isExpanded = false
-    private var isRunning = false
-    private var isLoopRunning = false  // 循环运行状态
-    private var loopInterval = 60  // 循环间隔（秒）
-    private var isCollapsed = false  // 悬浮窗是否收起状态
-    
-    // 透明度常量
-    private val ALPHA_COLLAPSED = 0.2f  // 收起状态20%透明度
-    private val ALPHA_NORMAL = 1.0f     // 正常状态100%透明度
+    private var controlParams: WindowManager.LayoutParams? = null
 
-    // 位置参数
-    private var initialX = 0
-    private var initialY = 0
-    private var initialTouchX = 0f
-    private var initialTouchY = 0f
-    private var lastX = 0
-    private var lastY = 0
+    private var state = State.IDLE
+    private var isPanelVisible = false
 
-    // 广播接收器
+    enum class State { IDLE, RUNNING, PAUSED }
+
     private val statusReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 Constants.ACTION_UPDATE_STATUS -> {
                     val status = intent.getStringExtra("status") ?: ""
-                    updateStatus(status)
+                    handleStatus(status)
+                }
+                Constants.ACTION_SCRIPT_STOPPED -> {
+                    state = State.IDLE
+                    updateButtons()
                 }
             }
         }
@@ -67,45 +60,43 @@ class FloatingService : android.app.Service() {
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        
-        // 注册广播接收器（兼容 Android 13+）
-        val filter = IntentFilter(Constants.ACTION_UPDATE_STATUS)
+
+        val filter = IntentFilter().apply {
+            addAction(Constants.ACTION_UPDATE_STATUS)
+            addAction(Constants.ACTION_SCRIPT_STOPPED)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(statusReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
             registerReceiver(statusReceiver, filter)
         }
-        
-        // 创建悬浮球
+
+        state = when {
+            TaskRunner.getCurrentRunner()?.isPaused() == true -> State.PAUSED
+            TaskRunner.getCurrentRunner() != null -> State.RUNNING
+            else -> State.IDLE
+        }
+
         createFloatingButton()
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        
-        // 移除悬浮窗
-        if (floatingButton != null) {
-            windowManager.removeView(floatingButton)
-            floatingButton = null
-        }
-        if (controlPanel != null) {
-            windowManager.removeView(controlPanel)
-            controlPanel = null
-        }
-        
-        // 取消注册广播接收器
-        unregisterReceiver(statusReceiver)
+        floatingButton?.let { windowManager.removeView(it) }
+        controlPanel?.let { windowManager.removeView(it) }
+        floatingButton = null
+        floatingParams = null
+        controlPanel = null
+        controlParams = null
+        try { unregisterReceiver(statusReceiver) } catch (_: Exception) {}
     }
 
     override fun onBind(intent: Intent?) = null
 
-    /**
-     * 创建悬浮球
-     */
     @SuppressLint("ClickableViewAccessibility")
     private fun createFloatingButton() {
-        // 悬浮球布局参数
-        val params = WindowManager.LayoutParams(
+        floatingParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -117,76 +108,74 @@ class FloatingService : android.app.Service() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         )
-        
-        // 初始位置：右侧中间
-        params.gravity = Gravity.TOP or Gravity.LEFT
-        params.x = getScreenWidth() - 100
-        params.y = getScreenHeight() / 2
-        
-        // 创建悬浮球视图
-        floatingButton = LayoutInflater.from(this)
-            .inflate(R.layout.floating_button, null)
-        
-        // 设置透明度
-        floatingButton?.alpha = Constants.FLOATING_BUTTON_ALPHA
-        
-        // 添加到窗口
-        windowManager.addView(floatingButton, params)
-        
-        // 设置触摸监听（拖动 + 点击 + 双击收起）
-        var lastClickTime = 0L
-        floatingButton?.setOnTouchListener { v, event ->
+        floatingParams!!.gravity = Gravity.TOP or Gravity.LEFT
+        floatingParams!!.x = getScreenWidth() - dp(21)  // 右边缘半隐藏，只露左半边（球直径 42dp）
+        floatingParams!!.y = (getScreenHeight() * 0.3).toInt()
+
+        floatingButton = LayoutInflater.from(this).inflate(R.layout.floating_button, null)
+        floatingButton?.alpha = 0.45f
+        windowManager.addView(floatingButton, floatingParams)
+
+        var downX = 0f; var downY = 0f
+        var downPx = 0; var downPy = 0
+        var moved = false
+
+        floatingButton?.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    initialX = params.x
-                    initialY = params.y
-                    initialTouchX = event.rawX
-                    initialTouchY = event.rawY
-                    lastX = params.x
-                    lastY = params.y
+                    downX = event.rawX; downY = event.rawY
+                    downPx = floatingParams!!.x; downPy = floatingParams!!.y
+                    moved = false
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    params.x = initialX + (event.rawX - initialTouchX).toInt()
-                    params.y = initialY + (event.rawY - initialTouchY).toInt()
-                    windowManager.updateViewLayout(floatingButton, params)
-                    lastX = params.x
-                    lastY = params.y
+                    val dx = (event.rawX - downX).toInt()
+                    val dy = (event.rawY - downY).toInt()
+                    if (!moved && (Math.abs(dx) + Math.abs(dy) > 8)) moved = true
+                    if (moved) {
+                        floatingParams!!.x = downPx + dx
+                        floatingParams!!.y = downPy + dy
+                        windowManager.updateViewLayout(floatingButton, floatingParams)
+                    }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    // 判断是否是点击（移动距离小于 10px）
-                    val deltaX = Math.abs(event.rawX - initialTouchX)
-                    val deltaY = Math.abs(event.rawY - initialTouchY)
-                    if (deltaX < 10 && deltaY < 10) {
-                        val currentTime = System.currentTimeMillis()
-                        if (currentTime - lastClickTime < 300) {
-                            // 双击：切换收起/展开状态
-                            toggleCollapse()
-                        } else {
-                            // 单击：展开/收起控制面板
-                            toggleControlPanel()
-                        }
-                        lastClickTime = currentTime
+                    if (!moved) {
+                        if (isPanelVisible) hideControlPanel() else showControlPanel()
+                    } else {
+                        snapToEdge()
                     }
                     true
                 }
                 else -> false
             }
         }
-        
-        // 保存位置用于控制面板
-        this.initialX = params.x
-        this.initialY = params.y
     }
 
-    /**
-     * 创建控制面板
-     */
-    @SuppressLint("ClickableViewAccessibility")
-    private fun createControlPanel() {
-        // 控制面板布局参数
-        val params = WindowManager.LayoutParams(
+    private fun snapToEdge() {
+        val w = getScreenWidth()
+        val cx = floatingParams!!.x + dp(21)
+        floatingParams!!.x = if (cx < w / 2) {
+            0  // 左边缘：完整显示
+        } else {
+            w - dp(21)  // 右边缘：半隐藏（只露左半边）
+        }
+        windowManager.updateViewLayout(floatingButton, floatingParams)
+    }
+
+    private fun showControlPanel() {
+        isPanelVisible = true
+        floatingButton?.alpha = 1f
+        // 如果悬浮球处于半隐藏状态，先拉出来完整显示（球直径 42dp）
+        floatingParams?.let { p ->
+            val fullRightEdge = getScreenWidth() - dp(42)
+            if (p.x > fullRightEdge) {
+                p.x = fullRightEdge
+                windowManager.updateViewLayout(floatingButton, p)
+            }
+        }
+
+        controlParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -198,349 +187,169 @@ class FloatingService : android.app.Service() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         )
-        
-        params.gravity = Gravity.TOP or Gravity.LEFT
-        params.x = lastX - 200  // 左侧展开
-        params.y = lastY
-        
-        // 创建控制面板视图
-        controlPanel = LayoutInflater.from(this)
-            .inflate(R.layout.floating_control_panel, null)
-        
-        windowManager.addView(controlPanel, params)
-        
-        // 设置按钮点击
-        controlPanel?.findViewById<ImageButton>(R.id.btnPlay)?.setOnClickListener {
-            startScript()
-        }
-        
-        controlPanel?.findViewById<ImageButton>(R.id.btnStop)?.setOnClickListener {
-            stopScript()
-        }
-        
-        controlPanel?.findViewById<ImageButton>(R.id.btnStopLoop)?.setOnClickListener {
-            stopLoop()
-        }
-        
-        controlPanel?.findViewById<ImageButton>(R.id.btnConfig)?.setOnClickListener {
-            showConfigDialog()
-        }
-        
-        controlPanel?.findViewById<ImageButton>(R.id.btnBack)?.setOnClickListener {
-            openMainActivity()
-        }
-    }
+        controlParams!!.gravity = Gravity.TOP or Gravity.LEFT
 
-    /**
-     * 切换控制面板显示/隐藏
-     */
-    private fun toggleControlPanel() {
-        if (isExpanded) {
-            // 隐藏控制面板
-            if (controlPanel != null) {
-                windowManager.removeView(controlPanel)
-                controlPanel = null
-            }
-            isExpanded = false
-            // 收起时设置20%透明度
-            setFloatingAlpha(ALPHA_COLLAPSED)
-        } else {
-            // 显示控制面板
-            createControlPanel()
-            isExpanded = false  // 先不设置为展开，因为下面会设置
-            isExpanded = true
-            // 展开时设置100%透明度
-            setFloatingAlpha(ALPHA_NORMAL)
-        }
-    }
-    
-    /**
-     * 切换悬浮窗收起/展开状态
-     */
-    private fun toggleCollapse() {
-        isCollapsed = !isCollapsed
-        if (isCollapsed) {
-            // 收起：隐藏控制面板，设置20%透明度
-            if (controlPanel != null) {
-                windowManager.removeView(controlPanel)
-                controlPanel = null
-            }
-            isExpanded = false
-            setFloatingAlpha(ALPHA_COLLAPSED)
-            showToast("悬浮窗已收起（双击恢复）")
-        } else {
-            // 展开：设置100%透明度
-            setFloatingAlpha(ALPHA_NORMAL)
-            showToast("悬浮窗已展开")
-        }
-    }
-    
-    /**
-     * 设置悬浮球透明度
-     */
-    private fun setFloatingAlpha(alpha: Float) {
-        floatingButton?.alpha = alpha
-    }
+        // 先放一个临位置，addView 后测量实际宽度再修正
+        val margin = dp(4)  // 悬浮球与面板的间距（贴紧）
+        // 垂直：让面板按钮中心 (panelY + 20dp) = 悬浮球中心 (ballY + 21dp)
+        controlParams!!.y = floatingParams!!.y + dp(1)
+        // 水平：先估算放悬浮球右边
+        controlParams!!.x = floatingParams!!.x + dp(42) + margin
 
-    /**
-     * 开始脚本
-     */
-    private fun startScript() {
-        if (!checkAccessibilityPermission()) {
-            // 显示提示
-            showToast("请先开启无障碍服务")
-            return
-        }
-        
-        // 读取循环运行配置
-        val prefs = getSharedPreferences(Constants.PREF_NAME, Context.MODE_PRIVATE)
-        isLoopRunning = prefs.getBoolean("is_loop", false)
-        loopInterval = prefs.getInt("loop_interval", 60)
-        
-        isRunning = true
-        
-        // 发送启动广播（包含循环配置）
-        val intent = Intent(Constants.ACTION_START_SCRIPT)
-        intent.putExtra("is_loop_run", isLoopRunning)
-        intent.putExtra("loop_interval", loopInterval)
-        sendBroadcast(intent)
-        
-        // 更新 UI
-        controlPanel?.findViewById<ImageButton>(R.id.btnPlay)?.visibility = View.GONE
-        controlPanel?.findViewById<ImageButton>(R.id.btnStop)?.visibility = View.VISIBLE
-        
-        // 显示运行模式
-        val runModeText = if (isLoopRunning) {
-            "循环运行（间隔${loopInterval}秒）"
-        } else {
-            "单次运行"
-        }
-        controlPanel?.findViewById<TextView>(R.id.tvRunMode)?.text = runModeText
-        
-        // 如果是循环运行，显示停止循环按钮
-        if (isLoopRunning) {
-            controlPanel?.findViewById<ImageButton>(R.id.btnStopLoop)?.visibility = View.VISIBLE
-        }
-        
-        controlPanel?.findViewById<TextView>(R.id.tvStatus)?.text = "运行中..."
-        
-        showToast("脚本已启动 [$runModeText]")
-        
-        // 运行后自动收起悬浮窗
-        autoCollapseAfterStart()
-    }
-    
-    /**
-     * 启动脚本后自动收起悬浮窗
-     */
-    private fun autoCollapseAfterStart() {
-        // 延迟500ms后收起，让用户看到启动提示
-        floatingButton?.postDelayed({
-            // 隐藏控制面板
-            if (controlPanel != null) {
-                windowManager.removeView(controlPanel)
-                controlPanel = null
-            }
-            isExpanded = false
-            isCollapsed = true
-            // 设置20%透明度
-            setFloatingAlpha(ALPHA_COLLAPSED)
-        }, 500)
-    }
+        controlPanel = LayoutInflater.from(this).inflate(R.layout.floating_control_panel, null)
+        windowManager.addView(controlPanel, controlParams)
 
-    /**
-     * 停止脚本
-     */
-    private fun stopScript() {
-        isRunning = false
-        isLoopRunning = false
-        
-        // 发送停止广播
-        val intent = Intent(Constants.ACTION_STOP_SCRIPT)
-        sendBroadcast(intent)
-        
-        // 更新 UI
-        controlPanel?.findViewById<ImageButton>(R.id.btnPlay)?.visibility = View.VISIBLE
-        controlPanel?.findViewById<ImageButton>(R.id.btnStop)?.visibility = View.GONE
-        controlPanel?.findViewById<ImageButton>(R.id.btnStopLoop)?.visibility = View.GONE
-        controlPanel?.findViewById<TextView>(R.id.tvStatus)?.text = "已停止"
-        controlPanel?.findViewById<TextView>(R.id.tvRunMode)?.text = ""
-        
-        showToast("脚本已停止")
-    }
-    
-    /**
-     * 停止循环运行（当前任务继续执行）
-     */
-    private fun stopLoop() {
-        isLoopRunning = false
-        
-        // 发送停止循环广播
-        val intent = Intent(Constants.ACTION_STOP_LOOP)
-        sendBroadcast(intent)
-        
-        // 更新 UI
-        controlPanel?.findViewById<ImageButton>(R.id.btnStopLoop)?.visibility = View.GONE
-        controlPanel?.findViewById<TextView>(R.id.tvRunMode)?.text = "单次运行"
-        
-        showToast("循环已停止，当前任务继续执行")
-    }
+        setupPanelButtons()
+        updateButtons()
 
-    /**
-     * 打开主界面
-     */
-    private fun openMainActivity() {
-        val intent = Intent(this, com.gameauto.MainActivity::class.java)
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(intent)
-        
-        // 关闭控制面板
-        toggleControlPanel()
-    }
-    
-    /**
-     * 显示配置对话框
-     */
-    @SuppressLint("InflateParams")
-    private fun showConfigDialog() {
-        // 创建配置对话框视图
-        val configView = LayoutInflater.from(this)
-            .inflate(R.layout.floating_config_dialog, null)
-        
-        // 创建对话框参数
-        val dialogParams = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        // 测量面板实际宽高，修正位置（确保面板中心与悬浮球中心对齐）
+        controlPanel?.post {
+            val panelW = controlPanel!!.width
+            val panelH = controlPanel!!.height
+            val ballCenterX = floatingParams!!.x + dp(21)
+            val ballCenterY = floatingParams!!.y + dp(21)
+
+            controlParams!!.y = ballCenterY - panelH / 2
+
+            if (ballCenterX > getScreenWidth() / 2) {
+                // 悬浮球在右半屏 → 面板放左边
+                controlParams!!.x = floatingParams!!.x - panelW - margin
             } else {
-                WindowManager.LayoutParams.TYPE_PHONE
-            },
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        )
-        
-        dialogParams.gravity = Gravity.CENTER
-        
-        // 添加到窗口
-        windowManager.addView(configView, dialogParams)
-        
-        // 读取当前配置
-        val prefs = getSharedPreferences(Constants.PREF_NAME, Context.MODE_PRIVATE)
-        
-        // 设置循环运行状态
-        configView.findViewById<android.widget.CheckBox>(R.id.cbLoopRun)?.isChecked = 
-            prefs.getBoolean("is_loop", false)
-        configView.findViewById<android.widget.EditText>(R.id.etLoopInterval)?.setText(
-            prefs.getInt("loop_interval", 60).toString()
-        )
-        
-        // 取消按钮
-        configView.findViewById<android.widget.Button>(R.id.btnCancel)?.setOnClickListener {
-            windowManager.removeView(configView)
-        }
-        
-        // 保存按钮
-        configView.findViewById<android.widget.Button>(R.id.btnSave)?.setOnClickListener {
-            // 保存循环运行配置
-            val editor = prefs.edit()
-            editor.putBoolean("is_loop", 
-                configView.findViewById<android.widget.CheckBox>(R.id.cbLoopRun)?.isChecked ?: false)
-            editor.putInt("loop_interval", 
-                configView.findViewById<android.widget.EditText>(R.id.etLoopInterval)?.text.toString().toIntOrNull() ?: 60)
-            editor.apply()
-            
-            // 收集选中的任务
-            val selectedTasks = collectSelectedTasks(configView)
-            
-            // 保存选中的任务
-            editor.putStringSet("selected_tasks", selectedTasks.toSet())
-            editor.apply()
-            
-            // 关闭对话框
-            windowManager.removeView(configView)
-            
-            showToast("配置已保存，已选择 ${selectedTasks.size} 个任务")
+                // 悬浮球在左半屏 → 面板放右边
+                controlParams!!.x = floatingParams!!.x + dp(42) + margin
+            }
+            windowManager.updateViewLayout(controlPanel, controlParams)
         }
     }
-    
-    /**
-     * 收集选中的任务
-     */
-    private fun collectSelectedTasks(configView: View): List<String> {
-        val tasks = mutableListOf<String>()
-        
-        // 日常任务
-        if (configView.findViewById<android.widget.CheckBox>(R.id.cbClaimEmail)?.isChecked == true) {
-            tasks.add("claim_email")
+
+    private fun hideControlPanel() {
+        isPanelVisible = false
+        controlPanel?.let { windowManager.removeView(it) }
+        controlPanel = null
+        controlParams = null
+        floatingButton?.alpha = 0.45f
+        // 半隐藏：把悬浮球右半边挪到屏幕外，只露左半侧（21dp）
+        floatingParams?.let { p ->
+            p.x = getScreenWidth() - dp(21)
+            windowManager.updateViewLayout(floatingButton, p)
         }
-        if (configView.findViewById<android.widget.CheckBox>(R.id.cbClaimIdleReward)?.isChecked == true) {
-            tasks.add("claim_idle_reward")
+    }
+
+    private fun setupPanelButtons() {
+        controlPanel?.findViewById<ImageButton>(R.id.btn_action)?.setOnClickListener {
+            when (state) {
+                State.IDLE -> {
+                    val ok = buildAndSendStartBroadcast()
+                    if (ok) {
+                        state = State.RUNNING
+                        showToast("脚本已启动")
+                    }
+                }
+                State.RUNNING -> {
+                    TaskRunner.getCurrentRunner()?.pause()
+                    state = State.PAUSED
+                }
+                State.PAUSED -> {
+                    TaskRunner.getCurrentRunner()?.resume()
+                    state = State.RUNNING
+                }
+            }
+            hideControlPanel()
         }
-        if (configView.findViewById<android.widget.CheckBox>(R.id.cbArena)?.isChecked == true) {
-            tasks.add("arena")
+
+        controlPanel?.findViewById<ImageButton>(R.id.btn_stop)?.setOnClickListener {
+            sendBroadcast(Intent(Constants.ACTION_STOP_SCRIPT))
+            state = State.IDLE
+            hideControlPanel()
         }
-        
-        // 活动任务
-        if (configView.findViewById<android.widget.CheckBox>(R.id.cbHongyun)?.isChecked == true) {
-            tasks.add("hongyun")
+
+        controlPanel?.findViewById<ImageButton>(R.id.btn_exit)?.setOnClickListener {
+            sendBroadcast(Intent(Constants.ACTION_STOP_SCRIPT))
+            try { stopService(Intent(this, ScreenCaptureForegroundService::class.java)) } catch (_: Exception) {}
+            stopSelf()
+            Process.killProcess(Process.myPid())
+            System.exit(0)
         }
-        if (configView.findViewById<android.widget.CheckBox>(R.id.cbShenmo)?.isChecked == true) {
-            tasks.add("shenmo")
-        }
-        if (configView.findViewById<android.widget.CheckBox>(R.id.cbZhulu)?.isChecked == true) {
-            tasks.add("zhulu")
-        }
-        if (configView.findViewById<android.widget.CheckBox>(R.id.cbHuangbang)?.isChecked == true) {
-            tasks.add("huangbang")
-        }
-        if (configView.findViewById<android.widget.CheckBox>(R.id.cbBogu)?.isChecked == true) {
-            tasks.add("bogu")
-        }
-        
-        // 副本任务
-        if (configView.findViewById<android.widget.CheckBox>(R.id.cbDungeonElite)?.isChecked == true) {
-            tasks.add("dungeon_elite")
-        }
-        
-        return tasks
     }
 
     /**
-     * 检查无障碍服务权限
+     * 按 3 状态严格控制按钮显隐和图标
      */
-    private fun checkAccessibilityPermission(): Boolean {
-        return GameAccessibilityService.isConnected()
+    private fun updateButtons() {
+        val panel = controlPanel ?: return
+        val btnAction = panel.findViewById<ImageButton>(R.id.btn_action)
+        val btnStop = panel.findViewById<ImageButton>(R.id.btn_stop)
+
+        when (state) {
+            State.IDLE -> {
+                btnAction?.setImageResource(R.drawable.ic_play)
+                btnAction?.contentDescription = "运行"
+                btnStop?.visibility = View.GONE
+            }
+            State.RUNNING -> {
+                btnAction?.setImageResource(android.R.drawable.ic_media_pause)
+                btnAction?.contentDescription = "暂停"
+                btnStop?.visibility = View.VISIBLE
+            }
+            State.PAUSED -> {
+                btnAction?.setImageResource(R.drawable.ic_play)
+                btnAction?.contentDescription = "继续"
+                btnStop?.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    private fun handleStatus(status: String) {
+        when {
+            status.contains("已停止") || status.contains("已完成") -> state = State.IDLE
+            status.contains("暂停") -> state = State.PAUSED
+            else -> if (state != State.PAUSED) state = State.RUNNING
+        }
+        updateButtons()
     }
 
     /**
-     * 更新状态显示
+     * 从 ConfigManager 读取保存的配置，构建完整的 ACTION_START_SCRIPT 广播并发送
+     * @return true 表示发送成功，false 表示无可用任务
      */
-    private fun updateStatus(status: String) {
-        controlPanel?.findViewById<TextView>(R.id.tvStatus)?.text = status
+    private fun buildAndSendStartBroadcast(): Boolean {
+        val configManager = ConfigManager.getInstance()
+
+        val dailyIds = configManager.getEnabledDailyTasks().map { it.id }.toTypedArray()
+        val activityIds = configManager.getEnabledActivityTasks().map { it.id }.toTypedArray()
+        val runMode = configManager.getRunMode()
+        val loopRun = configManager.getLoopRun()
+        val loopInterval = configManager.getLoopInterval()
+
+        // 检查是否有任务
+        if (dailyIds.isEmpty() && activityIds.isEmpty()) {
+            showToast("暂无可用任务，请先在主页面配置")
+            return false
+        }
+
+        val intent = Intent(Constants.ACTION_START_SCRIPT).apply {
+            putExtra("daily_tasks", dailyIds)
+            putExtra("activities", activityIds)
+            putExtra("accounts_json", if (runMode == Constants.MODE_MULTI_ACCOUNT) {
+                configManager.getEnabledAccounts()
+                    .map { a -> "{\"username\":\"${a.username}\",\"password\":\"${a.password}\"}" }
+                    .toTypedArray()
+            } else emptyArray<String>())
+            putExtra("dungeon_configs", HashMap<String, Int>())
+            // ★ 自由模式强制不循环，只有多号模式才受循环开关控制
+            putExtra("is_loop_run", runMode != Constants.MODE_FREE && loopRun)
+            putExtra("loop_interval", loopInterval)
+            putExtra("run_mode", runMode)
+        }
+
+        sendBroadcast(intent)
+        return true
     }
 
-    /**
-     * 获取屏幕宽度
-     */
-    private fun getScreenWidth(): Int {
-        val displayMetrics = resources.displayMetrics
-        return displayMetrics.widthPixels
-    }
-
-    /**
-     * 获取屏幕高度
-     */
-    private fun getScreenHeight(): Int {
-        val displayMetrics = resources.displayMetrics
-        return displayMetrics.heightPixels
-    }
-
-    /**
-     * 显示 Toast
-     */
-    private fun showToast(message: String) {
-        android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
+    private fun getScreenWidth(): Int = resources.displayMetrics.widthPixels
+    private fun getScreenHeight(): Int = resources.displayMetrics.heightPixels
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+    private fun showToast(msg: String) {
+        android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()
     }
 }

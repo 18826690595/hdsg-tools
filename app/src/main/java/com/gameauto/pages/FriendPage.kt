@@ -91,7 +91,6 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
     suspend fun giftAllInOne(): Boolean {
         Log.d(TAG, "尝试一键赠礼...")
         // 点击好友列表，确认在好友列表
-        delay(500)
         clickFriendList()
 
         val clicked = clickImageOpencv(
@@ -102,7 +101,6 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (clicked) {
             Log.d(FriendPage.TAG, "✅ 通过图像识别点击一键赠礼")
-            delay(300)
             return true
         }
 
@@ -147,8 +145,8 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
 
 
         tapPercent(0.12f, 0.2f)
-        Log.d(FriendPage.TAG, "点击好友头像")
         delay(300)
+        Log.d(FriendPage.TAG, "点击好友头像")
 
 
     }
@@ -169,7 +167,6 @@ class FriendPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (clickSpar) {
             Log.d(FriendPage.TAG, "✅ 通过图像识别点击切磋")
-            delay(1000)
             return BattlePage(service)
         }
 

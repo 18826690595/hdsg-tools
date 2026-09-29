@@ -189,6 +189,65 @@ class ConfigManager(private val context: Context) {
             saveAccounts(accounts)
         }
     }
+
+    // ==================== 账号组 CRUD ====================
+
+    fun getAccountGroups(): List<AccountGroup> {
+        val json = prefs.getString(Constants.PREF_ACCOUNT_GROUPS, null)
+        if (json != null) {
+            val type = object : TypeToken<List<AccountGroup>>() {}.type
+            return gson.fromJson(json, type)
+        }
+        // 向后兼容：如果没有账号组但有老的单账号数据，自动迁移
+        val oldAccounts = getAccounts()
+        if (oldAccounts.isNotEmpty()) {
+            val group = AccountGroup(
+                id = System.currentTimeMillis(),
+                displayName = "迁移账号组 (${oldAccounts.size}个)",
+                baseUsername = "",
+                suffixPattern = "",
+                password = oldAccounts.firstOrNull()?.password ?: "",
+                remark = "从旧版本迁移",
+                isEnabled = true
+            )
+            val migrated = listOf(group)
+            saveAccountGroups(migrated)
+            return migrated
+        }
+        return emptyList()
+    }
+
+    fun saveAccountGroups(groups: List<AccountGroup>) {
+        val json = gson.toJson(groups)
+        prefs.edit().putString(Constants.PREF_ACCOUNT_GROUPS, json).apply()
+    }
+
+    fun addAccountGroup(group: AccountGroup) {
+        val groups = getAccountGroups().toMutableList()
+        groups.add(group)
+        saveAccountGroups(groups)
+    }
+
+    fun removeAccountGroup(groupId: Long) {
+        val groups = getAccountGroups().filter { it.id != groupId }
+        saveAccountGroups(groups)
+    }
+
+    fun updateAccountGroup(group: AccountGroup) {
+        val groups = getAccountGroups().toMutableList()
+        val index = groups.indexOfFirst { it.id == group.id }
+        if (index >= 0) {
+            groups[index] = group
+            saveAccountGroups(groups)
+        }
+    }
+
+    /** 所有启用的账号组展开为完整账号列表 */
+    fun getEnabledAccounts(): List<Account> {
+        return getAccountGroups()
+            .filter { it.isEnabled }
+            .flatMap { it.generateAccounts() }
+    }
     
     /**
      * 获取执行顺序配置
@@ -253,7 +312,7 @@ class ConfigManager(private val context: Context) {
      * 是否循环运行
      */
     fun getLoopRun(): Boolean {
-        return prefs.getBoolean(Constants.PREF_LOOP_RUN, false)
+        return prefs.getBoolean(Constants.PREF_LOOP_RUN, true)
     }
     
     /**
@@ -316,6 +375,18 @@ class ConfigManager(private val context: Context) {
     fun saveEmailConfig(config: EmailConfig) {
         val json = gson.toJson(config)
         prefs.edit().putString("email_config", json).apply()
+    }
+
+    // ==================== 收件邮箱（简化版） ====================
+
+    private val PREF_EMAIL_RECEIVER = "email_receiver"
+
+    fun getReceiverEmail(): String {
+        return prefs.getString(PREF_EMAIL_RECEIVER, "363706943@qq.com") ?: "363706943@qq.com"
+    }
+
+    fun saveReceiverEmail(email: String) {
+        prefs.edit().putString(PREF_EMAIL_RECEIVER, email.trim()).apply()
     }
     
     /**

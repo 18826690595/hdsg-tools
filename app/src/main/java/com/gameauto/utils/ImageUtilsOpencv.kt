@@ -1,7 +1,9 @@
 // ImageUtilsOpencv.kt
 package com.gameauto.utils
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.util.Log
 import org.opencv.android.Utils
 import org.opencv.core.CvType
@@ -21,6 +23,69 @@ object ImageUtilsOpencv {
 
     private const val TAG = "ImageUtilsOpencv"
     private const val MATCH_THRESHOLD = 0.8f
+
+    // ⭐ 模板缓存：避免每次 clickImageOpencv 都 assets.open + decodeStream
+    // LruCache 只管容量和驱逐策略，**entryRemoved 不手动 recycle**：
+    //   原因：模板 Bitmap 可能被 clickImageOpencv/clickImage 循环中仍在使用，
+    //   如果 entryRemoved 立即 recycle，会导致 "Can't call getPixels() on a recycled bitmap" 崩溃。
+    //   模板图片通常很小（几十 KB），64 个缓存 ≈ 6MB，让 GC 管理生命周期即可。
+    private val templateCache = android.util.LruCache<String, Bitmap>(64)
+
+    /**
+     * 获取模板 Bitmap（带 LRU 缓存）
+     *
+     * ⭐ 缓存策略：LruCache 存**原始 Bitmap**，对外返回 **copy() 副本**。
+     *   调用方可以放心 recycle 副本，绝不会影响缓存。
+     *
+     *   为什么不直接返回缓存引用？因为多账号/多协程并发场景下，
+     *   某个调用方 recycle 了它以为的"副本"，实际上杀了缓存里的原始对象。
+     *
+     *   copy() 的成本（~0.5ms for small template）远低于 GC 压力或崩溃风险。
+     */
+    fun getTemplate(context: Context, fileName: String): Bitmap? {
+        // 1. 命中缓存
+        templateCache.get(fileName)?.let { cached ->
+            if (!cached.isRecycled) {
+                // 返回副本 — 调用方可以安全 recycle
+                return cached.copy(cached.config ?: Bitmap.Config.ARGB_8888, false)
+            }
+            // 缓存对象已回收，移除重新加载
+            Log.w(TAG, "缓存模板已被回收，重新加载: $fileName")
+            templateCache.remove(fileName)
+        }
+
+        // 2. 未命中 → 从 assets 加载 + 存入缓存
+        return try {
+            val inputStream = context.assets.open(fileName)
+            val bitmap = BitmapFactory.decodeStream(inputStream)
+            inputStream.close()
+            if (bitmap != null) {
+                templateCache.put(fileName, bitmap)
+                // 同样返回副本
+                bitmap.copy(bitmap.config ?: Bitmap.Config.ARGB_8888, false)
+            } else null
+        } catch (e: Exception) {
+            Log.w(TAG, "加载模板失败 $fileName: ${e.message}")
+            null
+        }
+    }
+
+    /**
+     * 清除模板缓存（低内存时可手动调用）
+     */
+    fun clearTemplateCache() {
+        templateCache.evictAll()
+    }
+
+    /**
+     * 预加载常用模板到缓存（启动时调用一次，避免运行时卡顿）
+     * 可选：在 GameAccessibilityService.onCreate 时调用
+     */
+    fun preloadTemplates(context: Context, fileNames: List<String>) {
+        for (name in fileNames) {
+            getTemplate(context, name)
+        }
+    }
 
     /**
      * 匹配结果
@@ -214,19 +279,20 @@ object ImageUtilsOpencv {
     /**
      * 全图匹配所有模板，返回所有匹配结果
      * 支持同一个模板匹配到多个位置（如页面有多个相同奖励）
-     * 自动按 Y 坐标去重（容差 30px）
+     *
+     * @param deduplicateMode 去重模式: "y" 按Y坐标去重, "x" 按X坐标去重, null 不去重
      */
     fun findAllTemplateMatches(
         source: Bitmap,
         templates: List<Bitmap>,
-        threshold: Float = 0.8f
+        threshold: Float = 0.8f,
+        deduplicateMode: String? = "y"  // "y" 或 "x" 或 null
     ): List<TemplateMatchResult> {
         val results = mutableListOf<TemplateMatchResult>()
 
         for (template in templates) {
             if (template.isRecycled) continue
 
-            // ✅ 查找所有匹配位置（不只是一个）
             val matches = findAllMatchesForTemplate(
                 source = source,
                 template = template,
@@ -247,8 +313,11 @@ object ImageUtilsOpencv {
             }
         }
 
-        // ✅ 按 Y 坐标去重（容差 30px，同一位置只保留置信度最高的）
-        return deduplicateByY(results, tolerance = 30)
+        return when (deduplicateMode) {
+            "y" -> deduplicateByY(results, tolerance = 30)
+            "x" -> deduplicateByX(results, tolerance = 30)
+            else -> results
+        }
     }
 
     /**
@@ -549,6 +618,50 @@ object ImageUtilsOpencv {
                 invert = true
             )
         )
+    }
+
+
+    /**
+     * 按 X 坐标去重（同一 X 位置只保留置信度最高的）
+     * 适用于同一水平线上有多个目标的场景（如左右建筑）
+     */
+    private fun deduplicateByX(
+        results: List<TemplateMatchResult>,
+        tolerance: Int = 30
+    ): List<TemplateMatchResult> {
+        if (results.size <= 1) return results
+
+        val sorted = results.sortedBy { it.x }
+        val deduplicated = mutableListOf<TemplateMatchResult>()
+        var currentGroup = mutableListOf<TemplateMatchResult>()
+
+        for (result in sorted) {
+            if (currentGroup.isEmpty()) {
+                currentGroup.add(result)
+                continue
+            }
+
+            val lastX = currentGroup.last().x
+            if (abs(result.x - lastX) <= tolerance) {
+                currentGroup.add(result)
+            } else {
+                val best = currentGroup.maxByOrNull { it.score }
+                if (best != null) {
+                    deduplicated.add(best)
+                }
+                currentGroup = mutableListOf(result)
+            }
+        }
+
+        if (currentGroup.isNotEmpty()) {
+            val best = currentGroup.maxByOrNull { it.score }
+            if (best != null) {
+                deduplicated.add(best)
+            }
+        }
+
+        Log.d(TAG, "按X去重前: ${results.size} 个匹配，去重后: ${deduplicated.size} 个匹配")
+        return deduplicated
     }
 
 }

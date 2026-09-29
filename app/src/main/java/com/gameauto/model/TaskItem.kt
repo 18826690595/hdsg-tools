@@ -91,7 +91,6 @@ object DailyTasks {
         TaskItem("hulao", "虎牢日常", TaskCategory.DAILY, false, "", 31),
         TaskItem("sevenStars", "七星遗迹日常", TaskCategory.DAILY, false, "", 32),
         TaskItem("VisitPark", "红颜日常", TaskCategory.DAILY, false, "", 33),
-        TaskItem("test", "test", TaskCategory.DAILY, false, "", 33),
         TaskItem("doneTask", "一键领取任务奖励", TaskCategory.DAILY, false, "", 50),
         TaskItem("Vientiane_1", "领取万象奖励", TaskCategory.DAILY, false, "", 30, 3)
     )
@@ -119,7 +118,7 @@ object ActivityTasks {
                 TaskSubOption("free", "免费奖励"),
                 TaskSubOption("yuanbao", "元宝奖励")
             )),
-        TaskItem("jingshi", "净世真灵", TaskCategory.ACTIVITY, false, "", 4,
+        TaskItem("zhenling", "净世真灵", TaskCategory.ACTIVITY, false, "", 4,
             subOptions = listOf(
                 TaskSubOption("free", "免费奖励"),
                 TaskSubOption("yuanbao", "元宝奖励")
@@ -160,6 +159,12 @@ object ActivityTasks {
             subOptions = listOf(
                 TaskSubOption("free", "免费奖励"),
                 TaskSubOption("yuanbao", "元宝奖励")
+            )),
+        TaskItem("camp", "阵营夺魁", TaskCategory.ACTIVITY, false, "", 11,
+            subOptions = listOf(
+                TaskSubOption("free", "免费奖励"),
+                TaskSubOption("yuanbao", "元宝奖励"),
+                TaskSubOption("hang_profit", "挂机收益")
             ))
     )
     

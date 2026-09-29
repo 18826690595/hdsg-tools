@@ -78,7 +78,6 @@ class SupportPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goVisitPark(): VisitParkPage? {
         Log.d(TAG, "红颜")
-        delay(500)
 
         // 点击红颜
         val clicked = clickImageOpencv(
@@ -88,7 +87,6 @@ class SupportPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 进入红颜页面 成功")
-            delay(1000)
             return VisitParkPage(service)
         }
 
@@ -102,7 +100,6 @@ class SupportPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goMythical(): MythicalPage? {
         Log.d(TAG, "神兽")
-        delay(500)
 
         // 点击神兽
         val clicked = clickImageOpencv(
@@ -112,7 +109,6 @@ class SupportPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 进入神兽页面 成功")
-            delay(1000)
             return MythicalPage(service)
         }
 

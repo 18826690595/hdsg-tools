@@ -17,6 +17,8 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
         private const val TEMPLATE_SHEN_MO = "templates/ActivityPage/Shenmo.png"
         // 切换到帝魂
         private const val TEMPLATE_DI_HUN = "templates/ActivityPage/diHun.png"
+        // 切换到北冥真灵
+        private const val TEMPLATE_SPIRIT_SWITCH = "templates/ActivityPage/spiritSwitch.png"
         // 关闭购买弹窗
         private const val TEMPLATE_SHEN_MO_CLOSE = "templates/ActivityPage/Close.png"
 
@@ -137,13 +139,11 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
         // 方式1：通过名称点击
         val activityNode = findNodeByText(activityType.displayName)
         if (activityNode != null && clickNodeSafe(activityNode)) {
-            delay(1000)
             return true
         }
 
         // 方式2：图像识别点击
         if (clickByTemplateFile(activityType.imageTemplate, 0.8f)) {
-            delay(1000)
             return true
         }
 
@@ -175,7 +175,6 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
             if (freeBtn != null && clickNodeSafe(freeBtn)) {
                 Log.d(TAG, "领取免费奖励成功")
                 success = true
-                delay(500)
             }
         }
 
@@ -185,7 +184,6 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
             if (paidBtn != null && clickNodeSafe(paidBtn)) {
                 Log.d(TAG, "领取付费奖励成功")
                 success = true
-                delay(500)
             }
         }
 
@@ -210,15 +208,11 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
                 true
             },
             verify = {
-                delay(500)
                 true
             },
             maxRetries = 3,
             recoveryAction = {
                 Log.d(TAG, "执行恢复操作：返回首页 → 重新进入活动")
-                delay(500)
-//                homePage.enterActivity()
-                delay(500)
                 enterActivity(activityType)
             }
         )
@@ -272,7 +266,6 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
         val closeBtn = findNodeByText("关闭") ?: findNodeByText("确定")
         if (closeBtn != null) {
             clickNodeSafe(closeBtn)
-            delay(500)
             return
         }
         
@@ -303,7 +296,6 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(ActivityPage.TAG, "✅ 点击礼包 成功")
-            delay(1000)
             return true
         }
         Log.d(ActivityPage.TAG, "❌ 点击礼包 失败")
@@ -325,7 +317,6 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 免费购买 成功")
-            delay(800)
             return true
         }
         Log.d(TAG, "❌ 免费购买 失败")
@@ -346,14 +337,11 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(ActivityPage.TAG, "✅ 元宝购买 成功")
-            delay(800)
             return true
         }
         Log.d(ActivityPage.TAG, "❌ 免费购买 失败")
         return false
     }
-
-
 
 
 
@@ -372,14 +360,12 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 鸿运元宝购买 成功")
-            delay(800)
             return true
 
         }
         Log.w(TAG, "鸿运元宝购买 失败")
         return false
     }
-
 
 
 
@@ -398,7 +384,6 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 切换到傲世神魔 成功")
-            delay(800)
             return true
         }
         Log.w(TAG, "切换到傲世神魔 失败")
@@ -420,10 +405,29 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 切换到帝魂 成功")
-            delay(800)
             return true
         }
         Log.w(TAG, "切换到帝魂 失败")
+        return false
+    }
+
+    /**
+     * 切换到北冥真灵
+     */
+    suspend fun goBeiMing(): Boolean {
+        Log.d(TAG, "切换到北冥真灵")
+
+        // 点击帝魂
+        val clicked = clickImageOpencv(
+            templateFileName = TEMPLATE_SPIRIT_SWITCH,
+            region = null,
+            threshold = 0.9f
+        )
+        if (clicked) {
+            Log.d(TAG, "✅ 切换到北冥真灵 成功")
+            return true
+        }
+        Log.w(TAG, "切换到北冥真灵 失败")
         return false
     }
 
@@ -438,11 +442,11 @@ class ActivityPage(service: GameAccessibilityService) : BasePage(service) {
         val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_SHEN_MO_CLOSE,
             region = null,
-            threshold = 0.9f
+            threshold = 0.9f,
+            verifyDisappear = true
         )
         if (clicked) {
             Log.d(TAG, "✅ 关闭购买弹窗 成功")
-            delay(1000)
             return true
 
         }

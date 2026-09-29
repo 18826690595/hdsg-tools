@@ -3,6 +3,9 @@ package com.gameauto.scripts
 import com.gameauto.pages.HomePage
 import com.gameauto.pages.DungeonPage
 import com.gameauto.service.GameAccessibilityService
+import com.gameauto.utils.TaskNameMap
+import com.gameauto.utils.TaskResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -48,14 +51,18 @@ class DungeonScript(private val service: GameAccessibilityService) {
     /**
      * 执行副本挑战列表
      * @param dungeonConfigs 副本配置（副本ID + 挑战次数）
+     * @return Map<dungeonId, TaskResult> 包含每个副本的执行状态和耗时
      */
-    suspend fun runDungeons(dungeonConfigs: Map<String, Int>): Map<String, Boolean> {
-        val results = mutableMapOf<String, Boolean>()
-
+    suspend fun runDungeons(dungeonConfigs: Map<String, Int>): Map<String, TaskResult> {
+        val results = mutableMapOf<String, TaskResult>()
+        service.log("收到副本配置: $dungeonConfigs")
         for ((dungeonId, count) in dungeonConfigs) {
             val validCount = count.coerceAtLeast(1)  // 确保次数至少为1
+            val startMs = System.currentTimeMillis()
             val success = runDungeon(dungeonId, validCount)
-            results[dungeonId] = success
+            val durationMs = System.currentTimeMillis() - startMs
+            val taskName = TaskNameMap.get(dungeonId)
+            results[dungeonId] = TaskResult(dungeonId, taskName, success, durationMs)
         }
 
         return results
@@ -75,12 +82,12 @@ class DungeonScript(private val service: GameAccessibilityService) {
 //                    DungeonTypes.NIGHTMARE -> runNightmareTower(count)
 //                    DungeonTypes.FENGHUO -> runFenghuo(count)
 //                    DungeonTypes.TRIAL -> runTrialCopy(count)
-//                    DungeonTypes.JINGZHOU -> runGuardJingzhou(count)
+                    DungeonTypes.JINGZHOU -> runGuardJingzhou(count)
 //                    DungeonTypes.GONGCHENG -> runGongcheng(count)
 //                    DungeonTypes.YUNMENG -> runYunmeng(count)
 //                    DungeonTypes.WANXIANG -> runWanxiang(count)
                     DungeonTypes.JIUZHOU -> runJiuzhou(count)
-//                    DungeonTypes.DANQI -> runDanqi(count)
+                    DungeonTypes.DANQI -> runDanqi(count)
 //                    DungeonTypes.TUTU -> runTutu(count)
 
                     else -> {
@@ -88,6 +95,8 @@ class DungeonScript(private val service: GameAccessibilityService) {
                         false
                     }
                 }
+            } catch (ce: CancellationException) {
+                throw ce  // ← 协程取消必须 rethrow
             } catch (e: Exception) {
                 service.log("副本挑战失败: $dungeonId, ${e.message}")
                 false
@@ -181,27 +190,42 @@ class DungeonScript(private val service: GameAccessibilityService) {
 //        }
 //    }
 //
-//    /**
-//     * 守卫荆州挑战
-//     */
-//    private suspend fun runGuardJingzhou(count: Int): Boolean {
-//        return try {
-//            homePage.goHome()
-//            val dungeonPage = homePage.enterDungeon()
-//            val dungeonType = DungeonPage.getDungeonTypeById(DungeonTypes.JINGZHOU)!!
-//            if (!dungeonPage.enterDungeon(dungeonType)) {
-//                service.log("进入守卫荆州失败")
-//                return false
-//            }
-//            val success = dungeonPage.doChallenge(count)
-//            dungeonPage.backToHome()
-//            success
-//        } catch (e: Exception) {
-//            service.log("守卫荆州失败: ${e.message}")
-//            false
-//        }
-//    }
-//
+    /**
+     * 守卫荆州挑战
+     */
+    private suspend fun runGuardJingzhou(count: Int): Boolean {
+        return try {
+            service.log("守卫荆州 传入次数: $count")
+            homePage.goHomeFast()
+            val outDoorPage = homePage.enterOutdoor()
+            if (outDoorPage == null) {
+                service.log("进入野外失败")
+                return false
+            }
+            val jingZhouPage = outDoorPage.goJingZhou()
+            if (jingZhouPage == null) {
+                service.log("进入守卫荆州失败")
+                return false
+            }
+
+            for (index in 0 until count){
+                val battlePage = jingZhouPage.goChallenge()
+                if (battlePage == null) {
+                    service.log("进入战斗失败")
+                    return false
+                }
+                battlePage.jingZhouPK()
+                service.log("守卫荆州次数: ${index}")
+            }
+
+            true
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
+        } catch (e: Exception) {
+            service.log("守卫荆州失败: ${e.message}")
+            false
+        }
+    }
 //    /**
 //     * 攻城略地挑战
 //     */
@@ -302,32 +326,45 @@ class DungeonScript(private val service: GameAccessibilityService) {
             }
             service.log("九州寰域完成: 成功 $successCount/$count 次")
             successCount == count  // 全部成功返回true
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             service.log("九州寰域失败: ${e.message}")
             false
         }
     }
-//
-//    /**
-//     * 单骑救主挑战
-//     */
-//    private suspend fun runDanqi(count: Int): Boolean {
-//        return try {
-//            homePage.goHome()
-//            val dungeonPage = homePage.enterDungeon()
-//            val dungeonType = DungeonPage.getDungeonTypeById(DungeonTypes.DANQI)!!
-//            if (!dungeonPage.enterDungeon(dungeonType)) {
-//                service.log("进入单骑救主失败")
-//                return false
-//            }
-//            val success = dungeonPage.doChallenge(count)
-//            dungeonPage.backToHome()
-//            success
-//        } catch (e: Exception) {
-//            service.log("单骑救主失败: ${e.message}")
-//            false
-//        }
-//    }
+
+    /**
+     * 单骑救主挑战
+     */
+    private suspend fun runDanqi(count: Int): Boolean {
+        return try {
+            homePage.goHomeFast()
+            val outDoorPage = homePage.enterOutdoor()
+            if (outDoorPage == null) {
+                service.log("进入野外失败")
+                return false
+            }
+            val saviorPage = outDoorPage.goSavior()
+            if (saviorPage == null) {
+                service.log("进入救主失败")
+                return false
+            }
+            saviorPage.goGames()
+
+            for (index in 0 until count){
+                val speed = if (index > 0) 1.8f else 1.9f
+                saviorPage.play(speed=speed)
+            }
+
+            true
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
+        } catch (e: Exception) {
+            service.log("单骑救主失败: ${e.message}")
+            false
+        }
+    }
 //
 //    /**
 //     * 关卡推图挑战

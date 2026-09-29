@@ -1,103 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView
+<!-- 账号组单行列表项：CheckBox + 组名 + 账号数 + 编辑 + 删除 -->
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="1dp"
-    app:cardBackgroundColor="@color/card_background">
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="4dp"
+    android:paddingVertical="8dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <!-- 整组启用勾选 -->
+    <CheckBox
+        android:id="@+id/cbEnabled"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="12dp"
-        android:gravity="center_vertical">
+        android:layout_marginEnd="8dp"/>
 
-        <!-- 启用开关 -->
-        <CheckBox
-            android:id="@+id/checkboxEnabled"
+    <!-- 组名（主标题）+ 账号数量（副标题） -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvGroupName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:buttonTint="@color/primary"/>
-
-        <!-- 执行顺序 -->
-        <TextView
-            android:id="@+id/tvOrder"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginStart="8dp"
-            android:gravity="center"
-            android:background="@drawable/bg_order_circle"
-            android:textSize="14sp"
+            android:textSize="15sp"
+            android:textColor="@color/text_primary"
             android:textStyle="bold"
-            android:textColor="@color/white"
-            tools:text="1"/>
+            android:maxLines="1"
+            android:ellipsize="end"/>
 
-        <!-- 账号信息 -->
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="12dp"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvUsername"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="16sp"
-                android:textColor="@color/text_primary"
-                android:textStyle="bold"
-                tools:text="test01"/>
-
-            <TextView
-                android:id="@+id/tvRemark"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textSize="12sp"
-                android:textColor="@color/text_hint"
-                android:visibility="gone"
-                tools:text="备注信息"/>
-
-        </LinearLayout>
-
-        <!-- 上次执行时间 -->
         <TextView
-            android:id="@+id/tvLastRun"
+            android:id="@+id/tvGroupInfo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
             android:textSize="12sp"
-            android:textColor="@color/text_hint"
-            tools:text="2024-01-01"/>
-
-        <!-- 编辑按钮 -->
-        <ImageButton
-            android:id="@+id/btnEdit"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginStart="8dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_edit"
-            android:tint="@color/text_secondary"
-            android:contentDescription="编辑"/>
-
-        <!-- 删除按钮 -->
-        <ImageButton
-            android:id="@+id/btnDelete"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginStart="4dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_delete"
-            android:tint="@color/error"
-            android:contentDescription="删除"/>
+            android:textColor="@color/text_secondary"
+            android:layout_marginTop="2dp"/>
 
     </LinearLayout>
 
-</androidx.cardview.widget.CardView>
+    <!-- 编辑按钮 -->
+    <ImageButton
+        android:id="@+id/btnEdit"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@android:drawable/ic_menu_edit"
+        android:contentDescription="编辑"
+        android:tint="@color/primary"/>
+
+    <!-- 删除按钮 -->
+    <ImageButton
+        android:id="@+id/btnDelete"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@android:drawable/ic_menu_delete"
+        android:contentDescription="删除"
+        android:tint="@android:color/holo_red_dark"/>
+
+</LinearLayout>

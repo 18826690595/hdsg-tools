@@ -8,29 +8,23 @@ import android.widget.ImageButton
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.gameauto.R
-import com.gameauto.model.Account
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.gameauto.model.AccountGroup
 
 /**
- * 账号列表 Adapter
+ * 账号组列表适配器
+ * 每行展示一组账号：CheckBox + 组名 + 数量 + 编辑 + 删除
  */
 class AccountAdapter(
-    private var accounts: List<Account>,
-    private val onAction: (Account, Action) -> Unit
+    private var groups: MutableList<AccountGroup> = mutableListOf(),
+    private val onToggle: (AccountGroup, Boolean) -> Unit,
+    private val onEdit: (AccountGroup) -> Unit,
+    private val onDelete: (AccountGroup) -> Unit
 ) : RecyclerView.Adapter<AccountAdapter.ViewHolder>() {
 
-    enum class Action {
-        EDIT, DELETE, ENABLE
-    }
-
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val checkboxEnabled: CheckBox = view.findViewById(R.id.checkboxEnabled)
-        val tvOrder: TextView = view.findViewById(R.id.tvOrder)
-        val tvUsername: TextView = view.findViewById(R.id.tvUsername)
-        val tvRemark: TextView = view.findViewById(R.id.tvRemark)
-        val tvLastRun: TextView = view.findViewById(R.id.tvLastRun)
+        val cbEnabled: CheckBox = view.findViewById(R.id.cbEnabled)
+        val tvGroupName: TextView = view.findViewById(R.id.tvGroupName)
+        val tvGroupInfo: TextView = view.findViewById(R.id.tvGroupInfo)
         val btnEdit: ImageButton = view.findViewById(R.id.btnEdit)
         val btnDelete: ImageButton = view.findViewById(R.id.btnDelete)
     }
@@ -42,51 +36,30 @@ class AccountAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val account = accounts[position]
-        
-        // 启用状态
-        holder.checkboxEnabled.isChecked = account.isEnabled
-        holder.checkboxEnabled.setOnCheckedChangeListener { _, _ ->
-            onAction(account, Action.ENABLE)
+        val group = groups[position]
+        holder.tvGroupName.text = group.displayName
+        holder.tvGroupInfo.text = " ${group.accountCount()}个账号" +
+            if (group.remark.isNotBlank()) " · ${group.remark}" else ""
+        holder.cbEnabled.isChecked = group.isEnabled
+
+        // CheckBox 勾选
+        holder.cbEnabled.setOnCheckedChangeListener { _, isChecked ->
+            if (group.isEnabled != isChecked) {
+                group.isEnabled = isChecked
+                onToggle(group, isChecked)
+            }
         }
-        
-        // 执行顺序
-        holder.tvOrder.text = account.order.toString()
-        
-        // 账号名
-        holder.tvUsername.text = account.username
-        
-        // 备注
-        if (account.remark.isNotEmpty()) {
-            holder.tvRemark.visibility = View.VISIBLE
-            holder.tvRemark.text = account.remark
-        } else {
-            holder.tvRemark.visibility = View.GONE
-        }
-        
-        // 上次执行时间
-        if (account.lastRunTime > 0) {
-            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            holder.tvLastRun.text = dateFormat.format(Date(account.lastRunTime))
-        } else {
-            holder.tvLastRun.text = "未执行"
-        }
-        
-        // 编辑按钮
-        holder.btnEdit.setOnClickListener {
-            onAction(account, Action.EDIT)
-        }
-        
-        // 删除按钮
-        holder.btnDelete.setOnClickListener {
-            onAction(account, Action.DELETE)
-        }
+
+        holder.btnEdit.setOnClickListener { onEdit(group) }
+        holder.btnDelete.setOnClickListener { onDelete(group) }
     }
 
-    override fun getItemCount() = accounts.size
+    override fun getItemCount() = groups.size
 
-    fun updateData(newAccounts: List<Account>) {
-        accounts = newAccounts
+    fun updateData(newGroups: List<AccountGroup>) {
+        groups = newGroups.toMutableList()
         notifyDataSetChanged()
     }
+
+    fun getGroups(): List<AccountGroup> = groups
 }

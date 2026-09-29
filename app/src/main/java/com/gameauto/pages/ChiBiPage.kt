@@ -74,7 +74,6 @@ class ChiBiPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goSweeping(): Boolean {
         Log.d(TAG, "祭祀操作")
-        delay(500)
         // 点击一键扫荡
         val confirm = clickImageOpencv(
             templateFileName = TEMPLATE_ONE_CLICK_SWEEPING,
@@ -84,7 +83,6 @@ class ChiBiPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 一键扫荡操作 成功")
-            delay(1000)
 
             // 点击扫荡
             val confirm = clickImageOpencv(
@@ -95,7 +93,6 @@ class ChiBiPage(service: GameAccessibilityService) : BasePage(service) {
 
             if (confirm) {
                 Log.d(TAG, "✅ 扫荡操作 成功")
-                delay(1000)
                 repeat(2){index->
                     tapPercent(0.5f, 0.2f)
                     delay(1000)

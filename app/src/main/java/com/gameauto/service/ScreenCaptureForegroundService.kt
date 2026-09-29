@@ -30,26 +30,71 @@ import com.gameauto.R
  */
 class ScreenCaptureForegroundService : Service() {
 
+    /**
+     * 截图模式
+     */
+    enum class Mode { AUTO, MEDIA_PROJECTION, ROOT }
+
     companion object {
         private const val TAG = "ScreenCaptureService"
         private const val CHANNEL_ID = "screen_capture_channel"
         private const val NOTIFICATION_ID = 1
-        
+
         // 静态引用，供外部访问
         var instance: ScreenCaptureForegroundService? = null
-        
-        // 保存权限信息（var 以便外部访问）
+
+        // 保存权限信息
         @Volatile
         var savedResultCode: Int = -1
         @Volatile
         var savedData: Intent? = null
-        
-        fun isReady(): Boolean = instance?.isReady() == true
-        
-        fun captureScreen(): Bitmap? = instance?.doCaptureScreen()
-        
+
+        // 当前生效模式
+        @Volatile
+        private var currentMode: Mode = Mode.AUTO
+
         /**
-         * 设置权限信息（在启动服务前调用）
+         * 设置截图模式（在 initScreenCapture 之前调用）
+         */
+        fun setMode(mode: Mode) {
+            currentMode = mode
+            Log.d(TAG, "截图模式设置为: $mode")
+        }
+
+        /**
+         * 真正的 isReady：
+         *   ROOT → 必须有 root 权限
+         *   MEDIA_PROJECTION → 必须启动前台服务成功
+         *   AUTO → 两者任一即可
+         */
+        fun isReady(): Boolean {
+            val rootReady = RootScreenshot.hasRoot()
+            val mpReady = instance?.isReady() == true
+            return when (currentMode) {
+                Mode.ROOT -> rootReady
+                Mode.MEDIA_PROJECTION -> mpReady
+                Mode.AUTO -> rootReady || mpReady
+            }
+        }
+
+        /**
+         * 截图：优先 Root，降级 MediaProjection
+         */
+        fun captureScreen(): Bitmap? {
+            // 1. 先试 Root（最快，无弹窗）
+            if (currentMode == Mode.ROOT || currentMode == Mode.AUTO) {
+                RootScreenshot.capture()?.let { return it }
+            }
+            // 2. 再试 MediaProjection
+            val serviceBitmap = instance?.doCaptureScreen()
+            if (serviceBitmap != null) return serviceBitmap
+            return null
+        }
+
+        fun isRootAvailable(): Boolean = RootScreenshot.hasRoot()
+
+        /**
+         * 设置权限信息（启动 MediaProjection 模式前调用）
          */
         fun setPermission(resultCode: Int, data: Intent) {
             Log.d(TAG, "setPermission 被调用: resultCode=$resultCode, data=${data != null}")
@@ -222,7 +267,10 @@ class ScreenCaptureForegroundService : Service() {
             
             if (image == null) {
                 Log.w(TAG, "未获取到 Image")
-                return lastBitmap
+                // 返回副本！避免多个调用方拿到同一引用
+                return lastBitmap?.let {
+                    if (!it.isRecycled) it.copy(it.config ?: Bitmap.Config.ARGB_8888, false) else null
+                }
             }
             
             val planes = image.planes
@@ -250,7 +298,9 @@ class ScreenCaptureForegroundService : Service() {
             
         } catch (e: Exception) {
             Log.e(TAG, "截图异常: ${e.message}")
-            return lastBitmap
+            return lastBitmap?.let {
+                if (!it.isRecycled) it.copy(it.config ?: Bitmap.Config.ARGB_8888, false) else null
+            }
         }
     }
 

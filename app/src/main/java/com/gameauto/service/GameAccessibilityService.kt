@@ -1,5 +1,6 @@
 package com.gameauto.service
 
+import android.app.Activity
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.app.ActivityManager
@@ -27,6 +28,7 @@ import com.gameauto.utils.ImageUtils
 import java.io.File
 import java.io.Serializable
 import kotlinx.coroutines.*
+import kotlin.coroutines.coroutineContext
 
 /**
  * 账号信息数据类
@@ -55,7 +57,8 @@ class GameAccessibilityService : AccessibilityService() {
     }
 
     private val handler = Handler(Looper.getMainLooper())
-    private var serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    // ↓ 改为 internal，让 TaskRunner 可以访问，用 serviceScope.launch 取代 GlobalScope.launch
+    internal var serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     
     // 任务执行状态
     private var isRunning = false
@@ -76,6 +79,27 @@ class GameAccessibilityService : AccessibilityService() {
      * @return true 表示脚本正在运行
      */
     fun isScriptRunning(): Boolean = isRunning
+
+    /**
+     * 获取脚本暂停状态（供 BasePage 等页面查询暂停）
+     * 
+     * @return true 表示脚本已暂停
+     */
+    fun isScriptPaused(): Boolean = TaskRunner.getCurrentRunner()?.isPaused() ?: false
+
+    /**
+     * 挂起协程直到暂停被解除（供 BasePage.delay 等调用）
+     * 如果没暂停，立即返回不阻塞。
+     * 暂停解除后自动恢复当前任务节点继续执行。
+     */
+    suspend fun waitIfScriptPaused() {
+        val runner = TaskRunner.getCurrentRunner() ?: return
+        while (runner.isPaused()) {
+            // 暂停期间也要检查是否被停止了
+            if (!runner.isRunning()) throw CancellationException("用户停止")
+            kotlinx.coroutines.delay(150)
+        }
+    }
     
     /**
      * 日志方法（供脚本调用）
@@ -92,8 +116,7 @@ class GameAccessibilityService : AccessibilityService() {
      */
     fun updateStatus(status: String) {
         Log.d(TAG, "状态更新: $status")
-        // 发送状态更新广播，供悬浮窗等接收
-        val intent = Intent("com.gameauto.STATUS_UPDATE")
+        val intent = Intent(Constants.ACTION_UPDATE_STATUS)
         intent.putExtra("status", status)
         sendBroadcast(intent)
     }
@@ -132,6 +155,19 @@ class GameAccessibilityService : AccessibilityService() {
                     // 接收副本挑战配置
                     val dungeonConfigs = intent.getSerializableExtra("dungeon_configs") as? Map<String, Int> ?: emptyMap()
                     
+                    // ✅ 接收活动子选项配置（JSON）
+                    val activityOptionsJson = intent.getStringExtra("activity_options_json")
+                    val activityOptions: Map<String, List<String>> = try {
+                        if (!activityOptionsJson.isNullOrEmpty()) {
+                            val gson = com.google.gson.Gson()
+                            val type = object : com.google.gson.reflect.TypeToken<Map<String, List<String>>>() {}.type
+                            gson.fromJson(activityOptionsJson, type)
+                        } else emptyMap()
+                    } catch (e: Exception) {
+                        android.util.Log.e("GameAccessibility", "解析 activityOptions 失败: ${e.message}")
+                        emptyMap()
+                    }
+                    
                     // 接收循环运行设置
                     val isLoopRun = intent.getBooleanExtra("is_loop_run", false)
                     val loopInterval = intent.getIntExtra("loop_interval", 60)
@@ -139,7 +175,7 @@ class GameAccessibilityService : AccessibilityService() {
                     // 接收运行模式
                     val runMode = intent.getStringExtra("run_mode") ?: Constants.MODE_FREE
                     
-                    startExecution(dailyTasks, activities, accounts, dungeonConfigs, isLoopRun, loopInterval, runMode)
+                    startExecution(dailyTasks, activities, accounts, dungeonConfigs, activityOptions, isLoopRun, loopInterval, runMode)
                 }
                 Constants.ACTION_STOP_SCRIPT -> {
                     stopExecution()
@@ -199,6 +235,7 @@ class GameAccessibilityService : AccessibilityService() {
         activityIds: Array<String>,
         accounts: List<AccountInfo>,
         dungeonConfigs: Map<String, Int>,
+        activityOptions: Map<String, List<String>> = emptyMap(),
         isLoopRun: Boolean = false,
         loopInterval: Int = 60,
         runMode: String = Constants.MODE_FREE
@@ -234,9 +271,10 @@ class GameAccessibilityService : AccessibilityService() {
         // ✅ 关键修复：赋值给类成员变量
         taskRunner = TaskRunner(this)
         val taskConfig = TaskRunner.TaskConfig(
-            mode = if (hasDungeon) TaskRunner.RunMode.DUNGEON else TaskRunner.RunMode.DAILY_ACTIVITY,
+            mode = TaskRunner.RunMode.ALL,  // 已移除互斥，统一 ALL 模式，按 日常→活动→副本 顺序执行
             dailyTaskIds = dailyTaskIds.toList(),
             activityIds = activityIds.toList(),
+            activityOptions = activityOptions,
             accounts = accounts,
             dungeonConfigs = dungeonConfigs,
             isLoop = isLoopRun,
@@ -250,15 +288,44 @@ class GameAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * 停止执行任务
+     * 彻底停止所有脚本执行
      */
-    private fun stopExecution() {
-        Log.d(TAG, "🚨 stopExecution 被调用")
+    fun stopExecution() {
+        log("🛑 用户手动停止脚本")
         isRunning = false
-        currentTask = null
-        taskRunner?.stop()
+
+        // 1. 停止 TaskRunner（取消协程 + 重置静态状态）
+        TaskRunner.stopCurrentRunner()
+
+        // 2. 取消所有剩余协程，重建 scope
+        serviceScope.cancel()
+        serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+        // 3. 停止截图前台服务
+        try {
+            stopService(Intent(this, ScreenCaptureForegroundService::class.java))
+            log("✅ 截图服务已停止")
+        } catch (e: Exception) {
+            Log.w(TAG, "停止截图服务异常: ${e.message}")
+        }
+
+        // 4. 清空引用
         taskRunner = null
+
+        // 5. 状态广播给 UI
+        updateStatus("已停止")
         sendStatusUpdate("已停止")
+        sendServiceStoppedBroadcast()
+
+        log("✅ 所有执行已彻底停止")
+    }
+
+    /**
+     * 发送服务已停止广播，通知 MainActivity 同步 UI
+     */
+    private fun sendServiceStoppedBroadcast() {
+        val intent = Intent(Constants.ACTION_SCRIPT_STOPPED)
+        sendBroadcast(intent)
     }
     
     /**
@@ -324,6 +391,8 @@ class GameAccessibilityService : AccessibilityService() {
             // 发送完成通知
             sendCompletionNotification()
             
+        } catch (ce: CancellationException) {
+            throw ce  // ← 协程取消必须 rethrow
         } catch (e: Exception) {
             sendStatusUpdate("异常: ${e.message}")
             isRunning = false
@@ -338,6 +407,7 @@ class GameAccessibilityService : AccessibilityService() {
         var retryCount = 0
         
         while (retryCount <= Constants.MAX_RETRY_COUNT) {
+            coroutineContext.ensureActive()  // ← 协程取消时立即响应
             try {
                 // 根据任务 ID 执行对应操作
                 val success = when (task.id) {
@@ -376,6 +446,8 @@ class GameAccessibilityService : AccessibilityService() {
                     executeTime = System.currentTimeMillis() - startTime
                 )
                 
+            } catch (ce: CancellationException) {
+                throw ce  // ← 协程取消必须 rethrow
             } catch (e: Exception) {
                 retryCount++
                 if (retryCount <= Constants.MAX_RETRY_COUNT) {
@@ -848,44 +920,74 @@ class GameAccessibilityService : AccessibilityService() {
     // ==================== 截图方法 ====================
     
     /**
-     * 初始化截图服务（启动前台服务）
+     * 初始化截图服务
+     * 优先 Root（免弹窗），没 Root 才走 MediaProjection 弹窗
+     *
+     * @param resultCode MediaProjection 权限回调 resultCode（-1 表示已授权）
+     * @param data MediaProjection 权限回调 data（null 表示跳过弹窗流程）
      * @return 是否初始化成功
      */
-    fun initScreenCapture(resultCode: Int, data: Intent): Boolean {
+    fun initScreenCapture(resultCode: Int = -1, data: Intent? = null): Boolean {
         try {
-            Log.d(TAG, "启动截图前台服务... resultCode=$resultCode, data=${data != null}")
-            
-            // 先设置权限信息（静态变量）
-            Log.d(TAG, "调用 setPermission...")
+            // ========== 第一步：优先 Root 模式 ==========
+            ScreenCaptureForegroundService.setMode(ScreenCaptureForegroundService.Mode.ROOT)
+            if (RootScreenshot.hasRoot()) {
+                // Root 截图直接就绪，不需要前台服务
+                Log.d(TAG, "✅ Root 模式截图就绪，无需弹窗")
+                return true
+            }
+            Log.d(TAG, "无 root，降级到 MediaProjection 模式")
+
+            // ========== 第二步：MediaProjection 模式 ==========
+            if (data == null || resultCode != Activity.RESULT_OK) {
+                Log.w(TAG, "MediaProjection 未授权（data=${data != null}, resultCode=$resultCode），截图不可用")
+                return false
+            }
+
+            ScreenCaptureForegroundService.setMode(ScreenCaptureForegroundService.Mode.MEDIA_PROJECTION)
+            Log.d(TAG, "启动 MediaProjection 前台服务...")
             ScreenCaptureForegroundService.setPermission(resultCode, data)
-            Log.d(TAG, "setPermission 完成，检查静态变量: savedResultCode=${ScreenCaptureForegroundService.savedResultCode}")
-            
-            // 启动前台服务
+
             val intent = Intent(this, ScreenCaptureForegroundService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 startForegroundService(intent)
             } else {
                 startService(intent)
             }
-            
+
             // 等待服务启动
-            var waitCount = 0
-            while (waitCount < 20 && !ScreenCaptureForegroundService.isReady()) {
-                Thread.sleep(100)
-                waitCount++
+            var waitedMs = 0L
+            kotlinx.coroutines.runBlocking {
+                while (!ScreenCaptureForegroundService.isReady() && waitedMs < 8000) {
+                    kotlinx.coroutines.delay(200)
+                    waitedMs += 200
+                }
             }
-            
+
             val success = ScreenCaptureForegroundService.isReady()
             if (success) {
-                Log.d(TAG, "截图服务初始化成功")
+                Log.d(TAG, "✅ MediaProjection 截图服务初始化成功，等待了 ${waitedMs}ms")
             } else {
-                Log.e(TAG, "截图服务初始化失败：服务未就绪，等待了 ${waitCount * 100}ms")
+                Log.e(TAG, "❌ MediaProjection 初始化失败")
             }
             return success
         } catch (e: Exception) {
             Log.e(TAG, "截图服务初始化异常: ${e.message}")
             return false
         }
+    }
+
+    /**
+     * 快速预初始化：Root 就绪则立即返回 true，不阻塞
+     * （供 MainActivity.startScript 调用）
+     */
+    fun quickInitScreenCapture(): Boolean {
+        RootScreenshot.prewarm()
+        if (RootScreenshot.hasRoot()) {
+            ScreenCaptureForegroundService.setMode(ScreenCaptureForegroundService.Mode.ROOT)
+            return true
+        }
+        return false
     }
     
     /**
@@ -1261,34 +1363,50 @@ class GameAccessibilityService : AccessibilityService() {
      * @param packageName 应用包名
      * @return 是否成功关闭
      */
+    /**
+     * 强制关闭游戏
+     * 
+     * 优先级：Root am force-stop > 普通 am force-stop > ActivityManager.finishAndRemoveTask
+     */
     fun forceStopGame(packageName: String): Boolean {
         Log.d(TAG, "强制关闭游戏: $packageName")
         
-        try {
-            // 使用 AccessibilityService 的 performGlobalAction 无法直接关闭应用
-            // 需要通过 shell 命令执行（需要 root 或特殊权限）
-            // 这里使用 Intent 方式尝试关闭
-            
-            // 方式1：通过 ActivityManager 关闭（需要系统权限，一般不可用）
-            // val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-            // activityManager.killBackgroundProcesses(packageName)
-            
-            // 方式2：发送关闭广播（需要应用自身实现接收）
-            // 这里使用 shell 命令（需要 root）
-            val process = Runtime.getRuntime().exec(arrayOf(
-                "sh", "-c", "am force-stop $packageName"
-            ))
-            process.waitFor()
-            
-            Thread.sleep(1000)  // 等待进程完全关闭
-            
-            Log.d(TAG, "✅ 游戏已关闭")
-            return true
-        } catch (e: Exception) {
-            Log.e(TAG, "强制关闭游戏失败: ${e.message}")
-            // 即使命令失败，也尝试通过其他方式
-            return tryKillGame(packageName)
+        // 方式 1: Root 方式（最可靠）
+        if (com.gameauto.utils.RootUtils.isDeviceRooted()) {
+            try {
+                val result = kotlinx.coroutines.runBlocking {
+                    com.gameauto.utils.RootUtils.execRootCommand("am force-stop $packageName")
+                }
+                Log.d(TAG, "Root force-stop 结果: $result")
+                Thread.sleep(800)
+                val stillRunning = isGameRunning(packageName)
+                if (!stillRunning) {
+                    Log.d(TAG, "✅ Root force-stop 成功关闭游戏")
+                    return true
+                }
+                Log.w(TAG, "Root force-stop 后进程仍存在，尝试 kill -9")
+                // Root 设备再尝试 kill -9
+                kotlinx.coroutines.runBlocking {
+                    com.gameauto.utils.RootUtils.execRootCommand("pkill -f $packageName")
+                }
+                Thread.sleep(500)
+            } catch (e: Exception) {
+                Log.w(TAG, "Root force-stop 异常: ${e.message}")
+            }
         }
+
+        // 方式 2: 普通 am force-stop（非 root 可能失败，但必须用正确写法）
+        try {
+            Log.d(TAG, "尝试普通 am force-stop...")
+            // ← 关键修复：不要用 "sh", "-c", 这种写法！
+            Runtime.getRuntime().exec("am force-stop $packageName")
+            Thread.sleep(800)
+        } catch (e: Exception) {
+            Log.w(TAG, "普通 am force-stop 异常: ${e.message}")
+        }
+
+        // 方式 3: ActivityManager 兜底
+        return tryKillGame(packageName)
     }
     
     /**

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.gameauto.databinding.ActivitySettingsBinding
@@ -20,6 +21,7 @@ import com.gameauto.service.GameAccessibilityService
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsBinding
+    private lateinit var configManager: ConfigManager
     private var mediaProjectionManager: MediaProjectionManager? = null
     private val REQUEST_CODE_SCREEN_CAPTURE = 1002
     
@@ -31,6 +33,8 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        configManager = ConfigManager(this)
         
         // 初始化截图服务管理器
         mediaProjectionManager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
@@ -43,6 +47,9 @@ class SettingsActivity : AppCompatActivity() {
         
         // 更新权限状态
         updatePermissionStatus()
+
+        // ==================== 邮件通知设置 ====================
+        setupEmailNotify()
         
         // 运行日志点击事件
         binding.cardLogs.setOnClickListener {
@@ -57,6 +64,43 @@ class SettingsActivity : AppCompatActivity() {
         // 关于作者点击事件
         binding.cardAbout.setOnClickListener {
             showAboutDialog()
+        }
+    }
+
+    /**
+     * 初始化邮件通知开关和收件邮箱配置
+     */
+    private fun setupEmailNotify() {
+        // 加载当前配置
+        val emailEnabled = configManager.isEmailNotifyEnabled()
+        val receiverEmail = configManager.getReceiverEmail()
+
+        binding.switchEmailNotify.isChecked = emailEnabled
+        binding.etReceiverEmail.setText(receiverEmail)
+        binding.layoutEmailConfig.visibility = if (emailEnabled) View.VISIBLE else View.GONE
+
+        // 开关监听
+        binding.switchEmailNotify.setOnCheckedChangeListener { _, isChecked ->
+            configManager.setEmailNotify(isChecked)
+            binding.layoutEmailConfig.visibility = if (isChecked) View.VISIBLE else View.GONE
+            if (isChecked) {
+                Toast.makeText(this, "已开启邮件通知", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        // 收件邮箱失焦时保存
+        binding.etReceiverEmail.setOnFocusChangeListener { v, hasFocus ->
+            if (!hasFocus) {
+                val email = binding.etReceiverEmail.text.toString().trim()
+                if (email.isNotEmpty() && android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                    configManager.saveReceiverEmail(email)
+                    android.util.Log.d(TAG, "收件邮箱已保存: $email")
+                } else if (email.isNotEmpty()) {
+                    Toast.makeText(this, "邮箱格式不正确", Toast.LENGTH_SHORT).show()
+                    // 恢复上次保存的有效值
+                    binding.etReceiverEmail.setText(configManager.getReceiverEmail())
+                }
+            }
         }
     }
     

@@ -98,7 +98,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goDungeonPage(): DungeonPage? {
         Log.d(TAG, "进入副本页。。。")
-        delay(500)
 
         // 点击进入副本
         val confirm = clickImageOpencv(
@@ -109,7 +108,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 进入副本页")
-            delay(1000)
             return DungeonPage(service)
         }
 
@@ -123,7 +121,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goBoGu(): BoGuPage? {
         Log.d(TAG, "进入博古通今。。。")
-        delay(500)
 
         // 点击切换账号按钮
         val confirm = clickImageOpencv(
@@ -134,7 +131,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 成功 进入博古通今页")
-            delay(1000)
             return BoGuPage(service)
         }
 
@@ -148,7 +144,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goChiBi(): ChiBiPage? {
         Log.d(TAG, "进入赤壁。。。")
-        delay(500)
 
         // 点击切换账号按钮
         val confirm = clickImageOpencv(
@@ -159,7 +154,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 成功 进入赤壁")
-            delay(1000)
             return ChiBiPage(service)
         }
 
@@ -173,7 +167,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goCloudDream(): CloudDreamPage? {
         Log.d(TAG, "进入云梦泽。。。")
-        delay(500)
 
         // 点击切换账号按钮
         val confirm = clickImageOpencv(
@@ -184,7 +177,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 成功 进入云梦泽")
-            delay(1000)
             return CloudDreamPage(service)
         }
 
@@ -198,7 +190,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goHuLao(): HuLaoPage? {
         Log.d(TAG, "进入激战虎牢。。。")
-        delay(500)
 
         // 点击切换账号按钮
         val confirm = clickImageOpencv(
@@ -209,7 +200,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 成功 进入激战虎牢")
-            delay(1000)
             return HuLaoPage(service)
         }
 
@@ -223,7 +213,8 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goJingZhou(): JingZhouPage? {
         Log.d(TAG, "进入守卫荆州。。。")
-        delay(500)
+
+        gotop()
 
         // 点击切换账号按钮
         val confirm = clickImageOpencv(
@@ -234,7 +225,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 成功 进入守卫荆州")
-            delay(1000)
             return JingZhouPage(service)
         }
 
@@ -248,7 +238,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goKyushu(): KyushuPage? {
         Log.d(TAG, "进入九州寰宇。。。")
-        delay(500)
 
         // 点击切换账号按钮
         val confirm = clickImageOpencv(
@@ -259,7 +248,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 成功 进入九州寰宇")
-            delay(1000)
             return KyushuPage(service)
         }
 
@@ -273,23 +261,21 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goSavior(): SaviorPage? {
         Log.d(TAG, "进入单骑救主。。。")
-        delay(500)
+        // 滑动到底部
+        gobottom()
 
         // 点击切换账号按钮
-        val confirm = clickImageOpencv(
+        val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_SAVIOR,
             region = null,
             threshold = 0.8f
         )
-
-        if (confirm) {
-            Log.d(TAG, "✅ 成功 进入单骑救主")
-            delay(1000)
-            return SaviorPage(service)
+        if (!clicked) {
+            return null
         }
 
-        Log.w(TAG, "进入单骑救主 失败")
-        return null
+        Log.w(TAG, "进入单骑救主 成功")
+        return SaviorPage(service)
     }
 
 
@@ -298,7 +284,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goSevenStars(): SevenStarsPage? {
         Log.d(TAG, "进入七星遗迹。。。")
-        delay(500)
 
         // 点击切换账号按钮
         val confirm = clickImageOpencv(
@@ -309,7 +294,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 成功 进入七星遗迹")
-            delay(1000)
             return SevenStarsPage(service)
         }
 
@@ -323,7 +307,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goSiege(): SiegePage? {
         Log.d(TAG, "进入攻城略地。。。")
-        delay(500)
 
         // 点击切换账号按钮
         val confirm = clickImageOpencv(
@@ -334,7 +317,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 成功 进入攻城略地")
-            delay(1500)
             return SiegePage(service)
         }
 
@@ -348,7 +330,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goVientiane(): VientianePage? {
         Log.d(TAG, "进入万象古镜。。。")
-        delay(1000)
 
         // 点击切换账号按钮
         val confirm = clickImageOpencv(
@@ -359,7 +340,6 @@ class OutDoorPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 成功 进入万象古镜")
-            delay(1500)
             return VientianePage(service)
         }
 

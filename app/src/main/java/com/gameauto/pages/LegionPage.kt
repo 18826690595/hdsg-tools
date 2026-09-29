@@ -81,7 +81,6 @@ class LegionPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goSacrifice(): Boolean {
         Log.d(TAG, "祭祀操作")
-        delay(500)
         // 点击祭祀入口
         val confirm = clickImageOpencv(
             templateFileName = TEMPLATE_SACRIFICE,
@@ -91,7 +90,6 @@ class LegionPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 祭祀入口点击成功")
-            delay(1000)
 
             // 点击祭祀
             val confirm = clickImageOpencv(
@@ -102,11 +100,9 @@ class LegionPage(service: GameAccessibilityService) : BasePage(service) {
 
             if (confirm) {
                 Log.d(TAG, "✅ 祭祀点击成功")
-                delay(1000)
                 // 点击确定
                 if (goYes()) {
                     Log.d(TAG, "✅ 确定祭祀成功")
-                    delay(500)
                     return true
                 }
             }
@@ -121,7 +117,7 @@ class LegionPage(service: GameAccessibilityService) : BasePage(service) {
     /**
      * 点击挑战
      */
-    suspend fun goChallenge(): Boolean {
+    suspend fun goChallenge(): BattlePage? {
 
         // 点击挑战
         val confirm = clickImageOpencv(
@@ -132,13 +128,13 @@ class LegionPage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(BasePage.TAG, "✅ 点击挑战成功")
-            return true
+            return BattlePage(service)
         }
-        return false
+        return null
     }
 
 
-    suspend fun goRaid(): BattlePage? {
+    suspend fun goRaid(): Boolean {
         // 军团副本
         val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_RAID,
@@ -147,25 +143,12 @@ class LegionPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked){
             Log.w(TAG, "成功点击军团副本")
-            delay(1000)
-            // 点击挑战
-            if (goChallenge()){
-                Log.w(TAG, "成功点击挑战")
-                delay(1000)
-                return BattlePage(service)
-            }
-
+            return true
         }
-        Log.w(TAG, "退出登录失败")
-        return null
+        Log.w(TAG, "进入军团副本失败")
+        return false
 
     }
-
-
-
-
-
-
 
 
 
@@ -174,7 +157,6 @@ class LegionPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goLegion(): Boolean {
         Log.d(TAG, "军团任务")
-        delay(500)
 
         // 点击军团入口
         clickImageOpencv(
@@ -182,17 +164,14 @@ class LegionPage(service: GameAccessibilityService) : BasePage(service) {
             region = null,
             threshold = 0.8f
         )
-        delay(1000)
         // 祭祀
         if (goSacrifice()){
             Log.w(TAG, "祭祀完成点击关闭祭祀页面")
             if (goClose()){
                 Log.w(TAG, "成功关闭祭祀页")
-                delay(500)
             }else{
                 tapPercent(0.9f, 0.03f)
                 Log.w(TAG, "识别关闭按钮失败，使用兜底坐标点击")
-                delay(1000)
             }
             return true
         }

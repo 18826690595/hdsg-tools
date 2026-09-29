@@ -1,236 +1,188 @@
-// pages/DungeonPage.kt
 package com.gameauto.pages
 
+import android.graphics.Point
 import android.util.Log
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.ImageUtilsOpencv
+import android.graphics.Bitmap
+import kotlin.math.abs
 
-/**
- * 游戏设置页面 PO
- *
- * 功能：
- * - 进入设置页面
- * - 调整画质/音效
- * - 切换账号/退出登录
- * - 其他设置操作
- */
 class SaviorPage(service: GameAccessibilityService) : BasePage(service) {
 
     companion object {
+        private const val TAG = "SaviorPage"
 
+        private const val TEMPLATE_BUILDING = "templates/SaviorPage/building.png"
+        private const val TEMPLATE_GO = "templates/SaviorPage/go.png"
 
+        private const val MIN_PRESS_TIME = 200L
+        private const val MAX_PRESS_TIME = 3000L
+        private const val MAX_DISTANCE = 600
 
-        private const val TAG = "DungeonPage"
+        // ========== 速率参数 ==========
+        // 桥延伸速率：每像素需要长按多少毫秒
+        // 需要根据实际游戏标定，建议值 2.0 ~ 6.0 ms/px
+        // 如果桥太快 → 减小速率；如果桥太慢 → 增大速率
+        private const val DEFAULT_SPEED = 1.8f  // 默认 4ms/px
+        // ===============================
 
-        // ==================== 模板常量 ====================
-        private const val TEMPLATE_ALLIANCE = "templates/LegionPage/alliance.png"
-        private const val TEMPLATE_LEGION = "templates/LegionPage/legion.png"
-        // 祭祀入口
-        private const val TEMPLATE_SACRIFICE = "templates/LegionPage/sacrifice.png"
-
-        // 点击祭祀按钮
-        private const val TEMPLATE_CLICK_SACRIFICE = "templates/LegionPage/clickSacrifice.png"
-        // 挑战军团副本按钮
-        private const val TEMPLATE_CHALLENGE = "templates/LegionPage/Challenge.png"
-        // 军团副本入口
-        private const val TEMPLATE_RAID = "templates/LegionPage/Raid.png"
-
-
-        // ==================== 区域常量 ====================
-
-        private val INDICATOR_REGION = ImageUtilsOpencv.Region(
-            x = 600,
-            y = 900,
-            width = 120,
-            height = 300
-        )
-
-        private val LOGOUT_REGION = ImageUtilsOpencv.Region(
-            x = 200,
-            y = 700,
-            width = 300,
-            height = 190
-        )
+        private const val PRESS_RETRY_COUNT = 1
+        private const val Y_TOLERANCE = 50
     }
 
-    /**
-     * 判断是否在设置页面
-     */
     override suspend fun isCurrentPage(): Boolean {
-        return hasImageInRegion(
-            templateFileName = TEMPLATE_LEGION,
-            threshold = 0.8f
-        ) || findNodeByText("联盟") != null
-    }
+        val screenshot = captureScreen() ?: return false
+        val template = loadTemplate(TEMPLATE_BUILDING) ?: return false
 
-    /**
-     * 等待设置页面加载
-     */
-    suspend fun waitForPageLoad(timeout: Long = 5000L): Boolean {
-        val startTime = System.currentTimeMillis()
-        while (System.currentTimeMillis() - startTime < timeout) {
-            if (isCurrentPage()) return true
-            delay(300)
+        try {
+            val match = ImageUtilsOpencv.findTemplate(screenshot, template, threshold = 0.7f)
+            return match != null
+        } finally {
+            screenshot.recycle()
+            template.recycle()  // loadTemplate 返回 copy() 副本，必须回收
         }
-        return false
     }
 
+    suspend fun getBuildingCenters(): Pair<Point, Point>? {
+        val screenshot = captureScreen() ?: return null
+        val template = loadTemplate(TEMPLATE_BUILDING) ?: return null
 
-    /**
-     * 祭祀操作
-     */
-    suspend fun goSacrifice(): Boolean {
-        Log.d(TAG, "祭祀操作")
-        delay(500)
-        // 点击祭祀入口
-        val confirm = clickImageOpencv(
-            templateFileName = TEMPLATE_SACRIFICE,
-            region = null,
-            threshold = 0.8f
-        )
-
-        if (confirm) {
-            Log.d(TAG, "✅ 祭祀入口点击成功")
-            delay(1000)
-
-            // 点击祭祀
-            val confirm = clickImageOpencv(
-                templateFileName = TEMPLATE_CLICK_SACRIFICE,
-                region = null,
-                threshold = 0.8f
+        try {
+            val allMatches = ImageUtilsOpencv.findAllTemplateMatches(
+                source = screenshot,
+                templates = listOf(template),
+                threshold = 0.7f,
+                deduplicateMode = "x"
             )
 
-            if (confirm) {
-                Log.d(TAG, "✅ 祭祀点击成功")
-                delay(1000)
-                // 点击确定
-                if (goYes()) {
-                    Log.d(TAG, "✅ 确定祭祀成功")
-                    delay(500)
-                    return true
+            val finalMatches = if (allMatches.size < 2) {
+                ImageUtilsOpencv.findAllTemplateMatches(
+                    source = screenshot,
+                    templates = listOf(template),
+                    threshold = 0.7f,
+                    deduplicateMode = null
+                )
+            } else {
+                allMatches
+            }
+
+            if (finalMatches.size < 2) {
+                Log.w(TAG, "❌ 只找到 ${finalMatches.size} 个建筑")
+                return null
+            }
+
+            val sortedMatches = finalMatches.sortedBy { it.x }
+            val left = sortedMatches.first()
+            val right = sortedMatches.last()
+
+            val leftPoint = Point(left.x, left.y)
+            val rightPoint = Point(right.x, right.y)
+
+            Log.d(TAG, "✅ 左建筑: (${leftPoint.x}, ${leftPoint.y}), 右建筑: (${rightPoint.x}, ${rightPoint.y})")
+            return Pair(leftPoint, rightPoint)
+
+        } finally {
+            screenshot.recycle()
+            template.recycle()  // loadTemplate 返回 copy() 副本，必须回收
+        }
+    }
+
+    private suspend fun findAllBuildingMatches(
+        screenshot: Bitmap,
+        template: Bitmap
+    ): List<ImageUtilsOpencv.MatchResult> {
+        val matches = mutableListOf<ImageUtilsOpencv.MatchResult>()
+        val scales = floatArrayOf(0.8f, 0.9f, 1.0f, 1.1f, 1.2f)
+
+        for (scale in scales) {
+            val w = (template.width * scale).toInt()
+            val h = (template.height * scale).toInt()
+            if (w <= 0 || h <= 0) continue
+            if (w > screenshot.width || h > screenshot.height) continue
+
+            val scaledTemplate = Bitmap.createScaledBitmap(template, w, h, true)
+            val match = ImageUtilsOpencv.findTemplate(screenshot, scaledTemplate, threshold = 0.7f)
+            scaledTemplate.recycle()
+
+            if (match != null) {
+                val isDuplicate = matches.any { existing ->
+                    kotlin.math.abs(existing.x - match.x) < w &&
+                            kotlin.math.abs(existing.y - match.y) < h
+                }
+                if (!isDuplicate) {
+                    matches.add(match)
                 }
             }
         }
 
-        Log.w(TAG, "祭祀失败")
-        return false
+        return matches.sortedBy { it.x }
     }
 
-
-
     /**
-     * 点击挑战
+     * 计算长按时间：时间 = 距离 × 速率
      */
-    suspend fun goChallenge(): Boolean {
+    fun calculatePressTime(leftX: Int, rightX: Int, speed: Float = DEFAULT_SPEED): Long {
+        val distance = kotlin.math.abs(rightX - leftX)
+        val clampedDistance = distance.coerceAtMost(MAX_DISTANCE)
+        val pressTime = (clampedDistance * speed).toLong()
+        return pressTime.coerceIn(MIN_PRESS_TIME, MAX_PRESS_TIME)
+    }
 
-        // 点击挑战
+    suspend fun goGames(): Boolean {
+        Log.d(TAG, "开始救主游戏。。。")
+
         val confirm = clickImageOpencv(
-            templateFileName = TEMPLATE_CHALLENGE,
+            templateFileName = TEMPLATE_GO,
             region = null,
             threshold = 0.8f
         )
 
         if (confirm) {
-            Log.d(BasePage.TAG, "✅ 点击挑战成功")
+            Log.d(TAG, "✅ 成功 开始救主游戏")
             return true
         }
+
+        Log.w(TAG, "开始救主游戏 失败")
         return false
     }
 
+    suspend fun play(speed: Float = DEFAULT_SPEED): Boolean {
+        Log.d(TAG, "========== 开始独木桥游戏 (速率: ${speed}ms/px) ==========")
 
-    suspend fun goRaid(): BattlePage? {
-        // 军团副本
-        val clicked = clickImageOpencv(
-            templateFileName = TEMPLATE_RAID,
-            region = null,
-            threshold = 0.8f
-        )
-        if (clicked){
-            Log.w(TAG, "成功点击军团副本")
-            delay(1000)
-            // 点击挑战
-            if (goChallenge()){
-                Log.w(TAG, "成功点击挑战")
-                delay(1000)
-                return BattlePage(service)
-            }
-
+        if (!isCurrentPage()) {
+            Log.w(TAG, "❌ 不在独木桥游戏页面")
+            return false
         }
-        Log.w(TAG, "退出登录失败")
-        return null
 
-    }
-
-
-
-
-
-
-
-
-
-    /**
-     * 军团操作
-     */
-    suspend fun goLegion(): Boolean {
-        Log.d(TAG, "军团任务")
-        delay(500)
-
-        // 点击军团入口
-        clickImageOpencv(
-            templateFileName = TEMPLATE_LEGION,
-            region = null,
-            threshold = 0.8f
-        )
-        delay(1000)
-        // 祭祀
-        if (goSacrifice()){
-            Log.w(TAG, "祭祀完成点击关闭祭祀页面")
-            if (goClose()){
-                Log.w(TAG, "成功关闭祭祀页")
-                delay(500)
-            }else{
-                tapPercent(0.9f, 0.03f)
-                Log.w(TAG, "识别关闭按钮失败，使用兜底坐标点击")
-                delay(1000)
-            }
-            return true
+        val buildingPair = getBuildingCenters()
+        if (buildingPair == null) {
+            Log.e(TAG, "❌ 未找到左右建筑位置")
+            return false
         }
-        return false
 
+        val (leftBuilding, rightBuilding) = buildingPair
 
+        val centerX = (leftBuilding.x + rightBuilding.x) / 2
+        val centerY = (leftBuilding.y + rightBuilding.y) / 2
+
+        val pressTime = calculatePressTime(leftBuilding.x, rightBuilding.x, speed)
+        val distance = abs(rightBuilding.x - leftBuilding.x)
+
+        Log.d(TAG, "点击: ($centerX, $centerY), 距离: ${distance}px, 速率: ${speed}ms/px, 长按: ${pressTime}ms")
+
+        var success = false
+        for (attempt in 1..PRESS_RETRY_COUNT) {
+            Log.d(TAG, "长按尝试 $attempt/$PRESS_RETRY_COUNT")
+            success = longPress(centerX, centerY, pressTime)
+            if (success) {
+                Log.d(TAG, "✅ 长按执行成功 (${pressTime}ms)")
+                break
+            }
+            delay(200)
+        }
+
+        delay(4000)
+        Log.d(TAG, "========== 独木桥游戏结束 ==========")
+        return success
     }
-
-
-//    // 联盟操作
-//    suspend fun goAlliance(): Boolean {
-//        Log.d(TAG, "退出登录")
-//        delay(500)
-//
-//        // 点击设置按钮
-//        val clicked = clickImageOpencv(
-//            templateFileName = TEMPLATE_ALLIANCE,
-//            region = null,
-//            threshold = 0.8f
-//        )
-//        delay(1000)
-//
-//        // 点击切换账号按钮
-//        val confirm = clickImageOpencv(
-//            templateFileName = TEMPLATE_LOGOUT_BTN,
-//            region = null,
-//            threshold = 0.8f
-//        )
-//
-//        if (confirm) {
-//            Log.d(TAG, "✅ 退出登录成功")
-//            delay(1000)
-//            return true
-//        }
-//
-//        Log.w(TAG, "退出登录失败")
-//        return false
-//    }
-
-
 }

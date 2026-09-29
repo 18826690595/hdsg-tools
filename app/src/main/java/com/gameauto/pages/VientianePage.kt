@@ -74,7 +74,6 @@ class VientianePage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goSacrifice(): Boolean {
         Log.d(TAG, "领取万象奖励")
-        delay(500)
         // 点击祭祀入口
         val confirm = clickImageOpencv(
             templateFileName = TEMPLATE_DAILY_REWARD,
@@ -84,7 +83,6 @@ class VientianePage(service: GameAccessibilityService) : BasePage(service) {
 
         if (confirm) {
             Log.d(TAG, "✅ 每日奖励入口点击 成功")
-            delay(1000)
 
             // 点击祭祀
             val confirm = clickImageOpencv(
@@ -95,7 +93,6 @@ class VientianePage(service: GameAccessibilityService) : BasePage(service) {
 
             if (confirm) {
                 Log.d(TAG, "✅ 领取万象奖励 成功")
-                delay(1000)
 
             }
             repeat(2) { index ->

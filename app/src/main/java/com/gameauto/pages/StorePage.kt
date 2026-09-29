@@ -73,7 +73,7 @@ class StorePage(service: GameAccessibilityService) : BasePage(service) {
 
         //点击名将令
         tapPercent(0.2f, 0.5f)
-        delay(500)
+        delay(300)
 
         // 点击购买按钮
         val clicked = clickImageOpencv(
@@ -83,7 +83,6 @@ class StorePage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked) {
             Log.d(TAG, "✅ 购买成功")
-            delay(1000)
             return true
         }
         Log.w(TAG, "❌ 购买失败")

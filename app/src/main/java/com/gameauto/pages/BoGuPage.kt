@@ -76,8 +76,6 @@ class BoGuPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goRevenue(): Boolean {
         Log.d(TAG, "攻城奖励")
-        delay(500)
-
         // 点击征收
         val clicked =  clickImageOpencv(
             templateFileName = TEMPLATE_REVENUE,
@@ -86,7 +84,6 @@ class BoGuPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked){
             Log.w(TAG, "领取收益成功")
-            delay(1000)
             repeat(2) { index ->
                 tapPercent(0.3f, 0.95f)
                 delay(1000)
@@ -102,7 +99,6 @@ class BoGuPage(service: GameAccessibilityService) : BasePage(service) {
      */
     suspend fun goReason(): ActivityPage? {
         Log.d(TAG, "切换到寻经问道")
-        delay(500)
 
         // 点击征收
         val clicked =  clickImageOpencv(
@@ -112,8 +108,6 @@ class BoGuPage(service: GameAccessibilityService) : BasePage(service) {
         )
         if (clicked){
             Log.w(TAG, "切换到寻经问道 成功")
-            delay(1000)
-
             return ActivityPage(service)
         }
         Log.w(TAG, "切换到寻经问道 失败")
