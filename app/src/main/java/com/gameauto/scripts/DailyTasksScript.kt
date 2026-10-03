@@ -4,6 +4,7 @@ import com.gameauto.pages.BattlePage
 import com.gameauto.pages.ChiBiPage
 import com.gameauto.pages.HomePage
 import com.gameauto.pages.LegionPage
+import com.gameauto.pages.PopupResult
 import com.gameauto.pages.SiegePage
 import com.gameauto.service.GameAccessibilityService
 import com.gameauto.utils.TaskNameMap
@@ -109,7 +110,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
      */
     private suspend fun runEmailTask(): Boolean {
         return try {
-            homePage.goHome()
+            homePage.returnToHome()
             val emailPage = homePage.enterEmail()
             val success = emailPage.claimAll()
             emailPage.backToHome()
@@ -127,7 +128,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
      */
     private suspend fun runLegionTask(count: Int): Boolean {
         return try {
-            homePage.goHome()
+            homePage.returnToHome()
             val legionPage = homePage.enterLegion()
             if (legionPage == null){
                 service.log("进入军团页面失败")
@@ -368,7 +369,7 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
      */
     private suspend fun runExploreTask(count: Int): Boolean {
         return try {
-            homePage.goHome()
+            homePage.returnToHome()
             // TODO: 实现快速探索逻辑
             // homePage.enterExplore().doExplore(count).backToHome()
             service.log("快速探索 - 待实现")
@@ -844,24 +845,24 @@ class DailyTasksScript(private val service: GameAccessibilityService) {
                 var totalNum = 0
                 for (index in 1 until 13){
                     // 点击游园
-                    visitParkPage.goVisitParkBtt()
-
-                    // 点击确定/打开
-                    if (visitParkPage.goSure() || visitParkPage.goOpen()){
-                        // 点击获得奖励
-                        visitParkPage.goAcquire()
-                        continue
+                    if(!visitParkPage.goVisitParkBtt()){
+                        break
                     }
-                    // 游园共需要挑战3次
 
-                    val battlePage = visitParkPage.goChallenge()
-                    if (battlePage != null){
-                        // 战斗操作
-                        service.log("进入战斗页面成功: ")
-                        battlePage.waitForFightEnd()
-                        totalNum ++
-                    }else{
-                        service.log("进入战斗页面失败: ")
+                    // 统一识别奖励弹窗按钮（确定/打开/挑战）
+                    when (val result = visitParkPage.clickPopupButton()) {
+                        is PopupResult.Acquire -> {
+                            visitParkPage.goAcquire()
+                            continue
+                        }
+                        is PopupResult.Fight -> {
+                            service.log("进入战斗页面成功: ")
+                            result.battlePage.waitForFightEnd()
+                            totalNum ++
+                        }
+                        is PopupResult.None -> {
+                            service.log("⚠️ clickPopupButton 未命中任何按钮")
+                        }
                     }
 
                     // 挑战3次后退出循环

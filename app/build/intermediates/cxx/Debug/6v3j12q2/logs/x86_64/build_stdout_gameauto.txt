@@ -1,3 +1,0 @@
-ninja: Entering directory `E:\projects\sgmjl\android-project\app\.cxx\Debug\6v3j12q2\x86_64'
-[1/2] Building CXX object CMakeFiles/gameauto.dir/gameauto.cpp.o
-[2/2] Linking CXX shared library E:\projects\sgmjl\android-project\app\build\intermediates\cxx\Debug\6v3j12q2\obj\x86_64\libgameauto.so

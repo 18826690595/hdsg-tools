@@ -1612,20 +1612,35 @@ class GameAccessibilityService : AccessibilityService() {
             if (screenshot != null) {
                 // 区域搜索或全图搜索
                 val (match, score) = if (searchRegion != null) {
-                    ImageUtils.findTemplateInRegionWithScore(screenshot, templateBitmap, searchRegion, 0.8f)
+                    ImageUtils.findTemplateInRegionWithScore(screenshot, templateBitmap, searchRegion, 0.6f)
                 } else {
-                    findTemplateWithScore(screenshot, templateBitmap, 0.8f)
+                    findTemplateWithScore(screenshot, templateBitmap, 0.6f)
                 }
 
-                Log.d(TAG, "图像对比结果: 模板=$templatePath, 置信度=$score, 阈值=0.8, ${if (match != null) "匹配成功 ✅" else "未匹配 ❌"}")
-
-                screenshot.recycle()
+                Log.d(TAG, "图像对比结果: 模板=$templatePath, 置信度=$score, 阈值=0.6, ${if (match != null) "匹配成功 ✅" else "未匹配 ❌"}")
 
                 if (match != null) {
                     Log.d(TAG, "✅ 图像识别检测到登录页面")
+                    screenshot.recycle()
                     sendStatusUpdate("检测到登录页面")
                     return true
                 }
+
+                // OCR fallback：模板匹配不到 → 搜 "登录" "账号" "密码" 关键词
+                if (loopCount % 4 == 0) {
+                    val textBlocks = com.gameauto.utils.OcrHelperGoogle.findTextBlocks(screenshot)
+                    val loginKeywords = listOf("登录", "账号", "密码", "登陆")
+                    val hasLoginText = textBlocks.any { block ->
+                        loginKeywords.any { kw -> block.text.contains(kw) }
+                    }
+                    if (hasLoginText) {
+                        Log.d(TAG, "✅ OCR 检测到登录页关键词（${textBlocks.filter { loginKeywords.any { kw -> it.text.contains(kw) } }.map { it.text }}）")
+                        screenshot.recycle()
+                        sendStatusUpdate("检测到登录页面")
+                        return true
+                    }
+                }
+                screenshot.recycle()
             } else {
                 Log.w(TAG, "截图失败")
             }

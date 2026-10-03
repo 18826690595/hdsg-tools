@@ -692,7 +692,7 @@ class ConquestPage(service: GameAccessibilityService) : BasePage(service) {
                 }
 
 
-                repeat(3) { index ->
+                repeat(2) { index ->
                     // 元宝
                     val clickedFast = clickImageOpencv(
                         templateFileName = TEMPLATE_SYCEE_SWEEP,

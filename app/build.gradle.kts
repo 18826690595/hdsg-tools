@@ -10,7 +10,9 @@ android {
     defaultConfig {
 
         ndk {
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+            // 只留 arm64-v8a — armeabi-v7a/x86/x86_64 占用大量空间且现代手机都 arm64
+            // 4 个 ABI 的 OpenCV+ML Kit .so 会多 ~90MB
+            abiFilters.addAll(listOf("arm64-v8a"))
         }
 
         applicationId = "com.gameauto"
@@ -29,7 +31,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // 开 R8 代码压缩 — 移除无用类/方法/字段，混淆
+            isMinifyEnabled = true
+            // 进一步压缩资源（图片/XML/...）
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

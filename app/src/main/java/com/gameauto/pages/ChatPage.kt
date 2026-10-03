@@ -35,6 +35,8 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
         private const val TEMPLATE_HELP = "templates/chat_page/help_btt(1).png"
         // 援助按钮
         private const val TEMPLATE_AID = "templates/chat_page/aid_btt.png"
+        // 领取援助奖励
+        private const val TEMPLATE_NOT_AID = "templates/chat_page/not_aid_btt.png"
         // 碎片Shards
         private const val TEMPLATE_SHARDS = "templates/chat_page/shards.png"
         // 元宝ingots
@@ -296,12 +298,22 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
                     return true
                 }
 
-            } else {
-                Log.d(TAG, "❌ 未找到求助按钮")
-                return false
+            } else{
+                // 点击确定
+                val clNotAid = clickImageOpencv(
+                    templateFileName = TEMPLATE_NOT_AID,
+                    region = START_HELP_REGION,
+                    threshold = 0.8f
+                )
+                if (clNotAid){
+                    Log.d(TAG, "领取求助奖励成功")
+                    goAcquire()
+                    return true
+                }
+
             }
         }
-        Log.d(TAG, "❌ 5秒内未找到求助按钮，共尝试 $attempt 次")
+        Log.d(TAG, "❌ 3秒内未找到求助按钮，共尝试 $attempt 次")
         return false
     }
 
@@ -312,7 +324,6 @@ class ChatPage(service: GameAccessibilityService) : BasePage(service) {
         Log.d(TAG, "⏳ 检测援助按钮...")
         val clicked = clickImageOpencv(
             templateFileName = TEMPLATE_ENTRANCE_HELP,
-            region = START_HELP_REGION,
             timeoutMs = 3000,
             threshold = 0.8f
         )

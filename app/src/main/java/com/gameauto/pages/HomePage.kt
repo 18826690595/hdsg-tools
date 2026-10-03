@@ -178,93 +178,149 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
      * 检测是否在首页（实现 BasePage 的抽象方法）
      */
     override suspend fun isCurrentPage(): Boolean {
-        return inHome()
+        return isAtHome()
     }
 
     /**
-     * 纯检测是否在首页（不改变页面状态）
-     * - 不滑动
-     * - 不关闭弹窗
-     * - 只做图像识别
+     * 纯检测是否在首页 — 不关闭弹窗、不改变任何状态
+     * 仅做一次图像识别，供任务入口快速判断
      */
-    suspend fun inHome(timeout: Long = 1000L): Boolean {
-        Log.d(TAG, "检测是否在首页")
-
-        // 可能是弹窗遮挡，执行处理
-        closePopup(timeout)
-
+    suspend fun isAtHome(): Boolean {
         val hasHomeIcon = hasImageOpencv(
             templateFileName = HOME_TEMPLATE,
             region = ARENA_REGION,
             threshold = 0.8f
         )
-
         if (hasHomeIcon) {
-            Log.d(TAG, "✅ 通过图像识别检测到首页")
-            return true
+            Log.d(TAG, "✅ isAtHome: 已在首页")
+        } else {
+            Log.d(TAG, "❌ isAtHome: 不在首页")
         }
+        return hasHomeIcon
+    }
 
-        Log.d(TAG, "❌ 当前不在首页")
-        return false
+    /**
+     * 检测是否在首页（旧版，含弹窗关闭）
+     * @deprecated 任务中请用 isAtHome()；登录后请用 confirmAtHome()
+     */
+    @Deprecated("Use isAtHome() or confirmAtHome() instead", ReplaceWith("isAtHome()"))
+    suspend fun inHome(timeout: Long = 15000L): Boolean {
+        Log.d(TAG, "inHome（旧版，含弹窗关闭）")
+        closePopup(timeout)
+        return isAtHome()
     }
 
     // ==================== 导航方法 ====================
 
     /**
-     * 快速返回首页（任务执行中使用）
-     * - 滑动到最左
-     * - 点击返回主城
-     * - 不等待弹窗
+     * 快速返回首页
+     * - 滑动 + 点返回主城
+     * - isAtHome 失败后扫弹窗（可能是弹窗挡住了首页图标）
      */
     suspend fun goHomeFast(): Boolean {
-        Log.d(TAG, "快速返回首页")
+        Log.d(TAG, "goHomeFast: 快速返回首页")
 
-
-        // 尝试返回首页，最多 5 次（先不处理弹窗）
         val maxRetries = 5
         var retryCount = 0
         while (retryCount < maxRetries) {
-            Log.d(TAG, "尝试返回首页，第 ${retryCount + 1} 次")
+            Log.d(TAG, "goHomeFast: 第 ${retryCount + 1} 次尝试")
             var i = 0
-            while (i < 3){
+            while (i < 3) {
                 tapPercent(0.05f, 0.97f)
                 delay(500)
                 i++
             }
-            // 滑动到最左
             swipeBy(x = 200, y = 600, deltaX = 600, deltaY = 20, duration = 300)
             delay(500)
 
-            if (inHome()){
-                Log.d(TAG, "✅ 成功回到首页")
+            if (isAtHome()) {
+                Log.d(TAG, "✅ goHomeFast: 成功回到首页")
                 return true
             }
 
+            // 不在首页 → 可能是弹窗挡住了，先扫一次弹窗
+            Log.d(TAG, "goHomeFast: 不在首页，尝试关弹窗...")
+            closePopup(timeout = 1200L)
+
+            if (isAtHome()) {
+                Log.d(TAG, "✅ goHomeFast: 关弹窗后找到首页")
+                return true
+            }
 
             retryCount++
         }
+        Log.w(TAG, "❌ goHomeFast: 5 次重试后仍无法回到首页")
         return false
     }
 
     /**
-     * 完整版：确保在首页（登录后使用）
-     * - 快速返回首页
-     * - 持续检测并关闭弹窗
+     * 返回首页（任务入口调用版）
+     * 流程：检测 → 不在就 goHomeFast → 扫弹窗 → 确认
      */
-    suspend fun goHome(): Boolean {
-        Log.d(TAG, "确保在首页（完整版）")
-
-        // 先快速返回首页
-        if (!goHomeFast()) {
-            Log.w(TAG, "无法回到首页")
-            return false
+    suspend fun returnToHome(): Boolean {
+        // 1. 先检测是否已在首页
+        if (isAtHome()) {
+            // 已在首页，但弹窗可能刚冒出来挡入口
+            closePopup(timeout = 1200L)
+            if (isAtHome()) {
+                Log.d(TAG, "✅ returnToHome: 已在首页，弹窗已清"); return true
+            }
+            // closePopup 可能把弹窗关了，首页图标出来了 → 走下面
+            Log.d(TAG, "returnToHome: 关弹窗后重新检测到首页")
         }
 
-        // 持续检测弹窗 10 秒
-        Log.d(TAG, "检测弹窗（持续 10 秒）...")
-        closePopup(timeout = 3000L)
+        // 2. 不在首页 → 先返回
+        Log.d(TAG, "returnToHome: 不在首页，执行 goHomeFast")
+        if (!goHomeFast()) {
+            Log.w(TAG, "❌ returnToHome: goHomeFast 失败"); return false
+        }
+
+        // 3. 返回后扫弹窗（返回过程中弹窗可能冒出来）
+        closePopup(timeout = 1200L)
+
+        val finalCheck = isAtHome()
+        if (finalCheck) Log.d(TAG, "✅ returnToHome: 回到首页 + 弹窗已清")
+        else Log.w(TAG, "⚠️ returnToHome: goHomeFast 成功但最终仍不在首页")
+        return finalCheck
+    }
+
+    /**
+     * 确认在首页（登录完成后使用）
+     * - 先在首页持续检测弹窗 5 秒（登录后弹窗可能延迟 3-5 秒才冒出来）
+     * - 再确认在首页
+     * - 这是唯一会彻底关弹窗的地方；后续 returnToHome 只做快速处理
+     */
+    suspend fun confirmAtHome(popupTimeoutMs: Long = 5000L): Boolean {
+        Log.d(TAG, "confirmAtHome: 登录后确认首页 + 持续关弹窗 ${popupTimeoutMs}ms")
+
+        if (!goHomeFast()) {
+            Log.w(TAG, "❌ confirmAtHome: 无法回到首页"); return false
+        }
+
+        // 关键：登录后弹窗需要时间冒出来，先等 1 秒让画面稳定
+        delay(1000)
+
+        // 持续检测并关闭弹窗（比 returnToHome 的 1.5 秒更久，确保所有弹窗都冒出来）
+        Log.d(TAG, "confirmAtHome: 持续检测弹窗 ${popupTimeoutMs}ms...")
+        closePopup(timeout = popupTimeoutMs)
+
+        // 最后再确认一次真的在首页
+        if (!isAtHome()) {
+            Log.w(TAG, "⚠️ confirmAtHome: 关弹窗后又不在首页了")
+            goHomeFast()
+            closePopup(timeout = 2000L)
+        }
 
         return true
+    }
+
+    /**
+     * 完整版：确保在首页（旧版，等价 confirmAtHome）
+     * @deprecated 登录后用 confirmAtHome()；任务中用 returnToHome()
+     */
+    @Deprecated("Use confirmAtHome() instead", ReplaceWith("confirmAtHome()"))
+    suspend fun goHome(): Boolean {
+        return confirmAtHome()
     }
 
     /**
@@ -275,7 +331,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         Log.d(TAG, "确保首页干净（持续检测弹窗 ${timeoutMs}ms）...")
 
         // 先回到首页
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return false
         }
@@ -294,47 +350,37 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
     // ==================== 弹窗处理方法 ====================
 
     /**
-     * 关闭弹窗（快速检测一次）
+     * 关闭弹窗（快速检测一次，单次 timeout 短）
      */
     suspend fun closePopup(): Boolean {
-        Log.d(TAG, "快速检测并关闭弹窗...")
-
-        val results = POPUP_TEMPLATES.map { template ->
-            val closed = clickImageOpencv(
-                templateFileName = template,
-                region = POPUP1_REGION,
-                threshold = 0.8f
-            )
-            if (closed) {
-                Log.d(TAG, "✅ 关闭了弹窗: $template")
-            }
-            closed
-        }
-
-        val closedCount = results.count { it }
-        Log.d(TAG, "共关闭了 $closedCount/${results.size} 个弹窗")
-        return results.all { it }
+        return closePopupInternal(singleCheckMs = 800)
     }
 
     /**
      * 关闭弹窗（持续检测）
-     * @param timeout 最大等待时间（毫秒）
-     * @return true-弹窗已关闭，false-超时
+     * @param timeout 最大检测总时长（毫秒）
      */
-    suspend fun closePopup(timeout: Long = 1000L): Boolean {
-        Log.d(TAG, "持续检测并关闭弹窗...（最长 ${timeout}ms）")
+    suspend fun closePopup(timeout: Long = 8000L): Boolean {
+        return closePopupInternal(singleCheckMs = timeout)
+    }
+
+    /**
+     * 统一的弹窗关闭实现
+     * @param singleCheckMs 单次检测的超时时间（同时也是循环总时长）
+     */
+    private suspend fun closePopupInternal(singleCheckMs: Long): Boolean {
+        Log.d(TAG, "closePopup: 检测弹窗（单次/总时长 ${singleCheckMs}ms）")
 
         val startTime = System.currentTimeMillis()
         var popup1Closed = false
         var popup3Closed = false
         var popup2ClosedCount = 0
 
-        while (System.currentTimeMillis() - startTime < timeout) {
+        while (System.currentTimeMillis() - startTime < singleCheckMs) {
             Log.d(TAG, "⏳ 检测弹窗...")
-            // 点击一下返回，防止其他弹窗阻碍检测
-            tapPercent(0.05f, 0.97f)
+            tapPercent(0.05f, 0.97f)  // 点返回，防止其他弹窗阻碍检测
 
-            // ========== 1. 优先处理联系客服弹窗（每周出现，有勾选不再提醒） ==========
+            // ========== 1. 联系客服弹窗 ==========
             if (!popup3Closed) {
                 val codePopup = hasImageOpencv(
                     templateFileName = HOME_PAGE_CODE,
@@ -342,17 +388,17 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
                 )
 
                 if (codePopup) {
-                    Log.d(TAG, "✅ 检测到联系客服弹窗，执行返回操作")
+                    Log.d(TAG, "✅ 检测到联系客服弹窗")
                     val codeNotBtn = clickImageOpencv(
                         templateFileName = HOME_PAGE_CODE_NOT,
-                        timeoutMs = timeout,
+                        timeoutMs = singleCheckMs,
                         threshold = 0.8f
                     )
                     if (codeNotBtn) {
                         Log.d(TAG, "✅ 已勾选不再提醒")
                         val closeX = clickImageOpencv(
                             templateFileName = HOME_PAGE_CODE_X,
-                            timeoutMs = timeout,
+                            timeoutMs = singleCheckMs,
                             threshold = 0.8f
                         )
                         if (closeX) {
@@ -362,13 +408,12 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
                         }
                     }
                 } else {
-                    popup3Closed = true  // ✅ 修复：没检测到联系客服弹窗，标记 popup3 已处理，不影响 popup1
+                    popup3Closed = true
                     Log.d(TAG, "未检测到联系客服弹窗")
                 }
             }
 
-
-            // ========== 2. 优先处理弹窗1（强制弹窗，遮挡层） ==========
+            // ========== 2. 弹窗1（强制弹窗） ==========
             if (!popup1Closed) {
                 val hasPopup1 = hasImageOpencv(
                     templateFileName = HOME_PAGE_POUPS1,
@@ -390,12 +435,12 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
                 }
             }
 
-            // ========== 3. 检测并关闭弹窗2（必须等 popup1 + popup3 都处理完） ==========
+            // ========== 3. 弹窗2 ==========
             if (popup1Closed && popup3Closed) {
                 val closed2 = clickImageOpencv(
                     templateFileName = HOME_PAGE_POUPS2,
                     region = POUPS2_REGION,
-                    timeoutMs = timeout,
+                    timeoutMs = singleCheckMs,
                     threshold = 0.8f
                 )
 
@@ -403,18 +448,15 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
                     popup2ClosedCount++
                     Log.d(TAG, "✅ 关闭弹窗2（第 ${popup2ClosedCount} 次）")
                     if (popup2ClosedCount >= 2) {
-                        Log.d(TAG, "✅ 弹窗2已完全关闭")
-                        return true
+                        Log.d(TAG, "✅ 弹窗2已完全关闭"); return true
                     }
                     delay(300)
                 } else {
                     if (popup2ClosedCount > 0) {
-                        Log.d(TAG, "✅ 弹窗2已关闭完成")
-                        return true
+                        Log.d(TAG, "✅ 弹窗2已关闭完成"); return true
                     }
                     if (System.currentTimeMillis() - startTime > 1500) {
-                        Log.d(TAG, "弹窗2未出现（今日不再提醒）")
-                        return true
+                        Log.d(TAG, "弹窗2未出现（今日不再提醒）"); return true
                     }
                 }
             }
@@ -440,7 +482,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
     suspend fun enterEmail(): EmailPage {
         Log.d(TAG, "进入邮件页面")
 
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页，进入邮件页面可能失败")
         }
 
@@ -454,7 +496,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
     suspend fun enterArena(): ArenaPage? {
         Log.d(TAG, "进入竞技场页面")
 
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页，进入竞技场可能失败")
         }
         val clickButtonIcon = clickImageOpencv(
@@ -482,7 +524,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
      * 进入好友页面
      */
     suspend fun enterFriend(): FriendPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -504,7 +546,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
      * 进入聊天页面
      */
     suspend fun enterChat(): ChatPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -529,7 +571,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
      * 进入设置页面
      */
     suspend fun enterSetting(): SettingsPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -543,7 +585,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
      * 进入VIP页面
      */
     suspend fun enterVip(): VipPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -564,7 +606,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 试炼塔入口
     suspend fun enterTower(): TowerPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -586,7 +628,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 商店入口
     suspend fun enterStore(): StorePage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -614,7 +656,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 将军府入口
     suspend fun enterRecruit(): RecruitPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -642,7 +684,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 任务入口
     suspend fun enterTaskDoor(): TaskPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "任务入口")
             return null
         }
@@ -666,7 +708,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 神魔活动入口
     suspend fun enterDemonActivity(): ActivityPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -690,7 +732,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 帝魂活动入口
     suspend fun enterDiHunActivity(): ActivityPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -714,7 +756,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 真灵活动入口
     suspend fun enterSpiritActivity(): ActivityPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -738,7 +780,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 皇榜活动入口
     suspend fun enterRoyalDecree(): RoyalDecreePage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -762,7 +804,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 天降鸿运活动入口
     suspend fun enterFortuneEvent(): ActivityPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "天降鸿运活动入口")
             return null
         }
@@ -785,6 +827,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 充值入口、每周每月礼包
     suspend fun enterRechargePage(): RechargePage? {
+        if (!returnToHome()) { Log.w(TAG, "无法回到首页"); return null }
         delay(300)
 
         // 识别点击充值
@@ -806,6 +849,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 福利入口、每日礼包
     suspend fun enterWelfarePage(): WelfarePage? {
+        if (!returnToHome()) { Log.w(TAG, "无法回到首页"); return null }
         delay(300)
 
         // 识别点击福利入口
@@ -827,6 +871,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 阵营夺魁
     suspend fun enterCamp(): CampPage? {
+        if (!returnToHome()) { Log.w(TAG, "无法回到首页"); return null }
         delay(300)
 
         // 识别点击福利入口
@@ -850,7 +895,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 征战入口
     suspend fun enterConquest(): ConquestPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -876,7 +921,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 军团入口
     suspend fun enterLegion(): LegionPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -900,6 +945,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 野外入口
     suspend fun enterOutdoor(): OutDoorPage? {
+        if (!returnToHome()) { Log.w(TAG, "无法回到首页"); return null }
         delay(300)
 
         // 识别点击野外
@@ -921,7 +967,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 助战入口
     suspend fun enterSupport(): SupportPage? {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return null
         }
@@ -946,7 +992,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
 
     // 税收
     suspend fun enterTax(): Boolean {
-        if (!goHomeFast()) {
+        if (!returnToHome()) {
             Log.w(TAG, "无法回到首页")
             return false
         }

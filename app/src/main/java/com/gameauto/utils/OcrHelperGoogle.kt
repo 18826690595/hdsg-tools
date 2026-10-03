@@ -2,8 +2,10 @@
 package com.gameauto.utils
 
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.util.Log
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -67,4 +69,53 @@ object OcrHelperGoogle {
         val digits = recognizeDigits(bitmap)
         return digits.toIntOrNull()
     }
+
+    /**
+     * 识别图片中的文字块，并返回每个块的文字内容 + 中心坐标
+     *
+     * 用途：定位屏幕上包含特定文字的按钮位置（如找"领取"按钮在哪）
+     *
+     * @return 文字块列表，按从上到下、从左到右排序
+     */
+    suspend fun findTextBlocks(bitmap: Bitmap): List<TextBlockResult> {
+        if (bitmap.isRecycled) {
+            Log.w(TAG, "Bitmap 已回收")
+            return emptyList()
+        }
+
+        return suspendCancellableCoroutine { continuation ->
+            val image = InputImage.fromBitmap(bitmap, 0)
+            recognizer.process(image)
+                .addOnSuccessListener { visionText ->
+                    val blocks = visionText.textBlocks.mapNotNull { block ->
+                        val rect = block.boundingBox ?: return@mapNotNull null
+                        TextBlockResult(
+                            text = block.text.trim(),
+                            centerX = rect.centerX(),
+                            centerY = rect.centerY(),
+                            rect = rect
+                        )
+                    }
+                    Log.d(TAG, "✅ ML Kit findTextBlocks: ${blocks.size} 个文字块")
+                    blocks.forEachIndexed { i, b ->
+                        Log.d(TAG, "  [$i] \"${b.text}\" → (${b.centerX}, ${b.centerY}), rect=${b.rect}")
+                    }
+                    continuation.resume(blocks)
+                }
+                .addOnFailureListener { e ->
+                    Log.e(TAG, "❌ ML Kit findTextBlocks 失败", e)
+                    continuation.resume(emptyList())
+                }
+        }
+    }
 }
+
+/**
+ * 带坐标的 OCR 文字块结果
+ */
+data class TextBlockResult(
+    val text: String,
+    val centerX: Int,
+    val centerY: Int,
+    val rect: Rect
+)

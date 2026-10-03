@@ -202,19 +202,27 @@ class TaskRunner(private val service: GameAccessibilityService) {
             service.launchGame()
             delay(2000)
             service.log("✅ 游戏已重启，等待登录页就绪...")
-        }
 
-        // 根据运行模式决定准备方式
-        val prepareSuccess = if (config.runMode == Constants.MODE_FREE) {
-            prepareGameForFreeMode()
+            // 游戏刚重启过，prepareGame 里跳过 isGameRunning 检测
+            val prepareSuccess = prepareGame(config = config, alreadyRestarted = true)
+            if (!prepareSuccess) {
+                service.log("游戏准备失败，任务终止")
+                service.updateStatus("游戏未就绪")
+                return
+            }
         } else {
-            prepareGame(config = config)
-        }
+            // 根据运行模式决定准备方式
+            val prepareSuccess = if (config.runMode == Constants.MODE_FREE) {
+                prepareGameForFreeMode()
+            } else {
+                prepareGame(config = config)
+            }
 
-        if (!prepareSuccess) {
-            service.log("游戏准备失败，任务终止")
-            service.updateStatus("游戏未就绪")
-            return
+            if (!prepareSuccess) {
+                service.log("游戏准备失败，任务终止")
+                service.updateStatus("游戏未就绪")
+                return
+            }
         }
 
         if (!isRunning.get()) {
@@ -294,7 +302,7 @@ class TaskRunner(private val service: GameAccessibilityService) {
                     break
                 }
 
-                if (!prepareGame(config = config)) {
+                if (!prepareGame(config = config, alreadyRestarted = currentLoop == 1)) {
                     service.log("❌ 游戏准备失败")
                     break
                 }
@@ -466,11 +474,13 @@ class TaskRunner(private val service: GameAccessibilityService) {
 
     /**
      * 准备游戏环境 - 自动登录模式
+     * @param alreadyRestarted 调用方已经 forceStop+launchGame 过了，跳过重启检测
      */
     private suspend fun prepareGame(
         needLogin: Boolean = true,
         config: TaskConfig? = null,
-        autoLogin: Boolean = true
+        autoLogin: Boolean = true,
+        alreadyRestarted: Boolean = false
     ): Boolean {
         service.log("检查游戏状态...")
 
@@ -483,7 +493,9 @@ class TaskRunner(private val service: GameAccessibilityService) {
         val loginRegion = ImageUtils.Region.fromPixels(350, 150, 370, 330)
 
         if (service.isGameRunning()) {
-            if (needLogin) {
+            if (alreadyRestarted) {
+                service.log("游戏刚由调用方重启过，跳过重启检测")
+            } else if (needLogin) {
                 service.log("游戏正在运行，重启游戏...")
                 service.updateStatus("重启游戏...")
                 if (!service.restartGame(searchRegion = loginRegion)) {
@@ -520,10 +532,8 @@ class TaskRunner(private val service: GameAccessibilityService) {
 
         if (needLogin && autoLogin) {
             service.log("进入登录分支（自动登录）")
-            service.log("等待节点树就绪...")
-            if (!service.waitForNodeTreeReady(15000)) {
-                service.log("⚠️ 节点树等待超时，尝试继续...")
-            }
+            // ❌ 删掉 waitForNodeTreeReady(15000) —— Unity SurfaceView 的 rootInActiveWindow 经常为 null，白等
+            // ✅ LoginPage.login() 内部有 ensureOnLoginPage() + refreshNodeTreeByBackgroundSwitch() 自己处理
             service.updateStatus("执行登录...")
             service.log("开始登录流程...")
             val username = config?.accounts?.firstOrNull()?.username ?: ""
@@ -536,7 +546,7 @@ class TaskRunner(private val service: GameAccessibilityService) {
             }
             service.log("✅ 登录成功")
 
-        } else if (needLogin && !autoLogin) {
+        } else if (needLogin) {
             service.log("进入登录分支（不自动登录，等待脚本控制）")
             service.log("等待登录页出现...")
             if (!service.waitForGameReady(searchRegion = loginRegion, maxWaitMs = 30000)) {
@@ -544,10 +554,7 @@ class TaskRunner(private val service: GameAccessibilityService) {
             } else {
                 service.log("✅ 已检测到登录页")
             }
-            service.log("等待节点树就绪...")
-            if (!service.waitForNodeTreeReady(15000)) {
-                service.log("⚠️ 节点树等待超时，尝试继续...")
-            }
+            // ❌ 删掉 waitForNodeTreeReady(15000) —— 非自动登录模式由玩家操作，我们不依赖节点树
             service.log("✅ 游戏已在登录页，等待登录")
 
         } else {
@@ -573,18 +580,12 @@ class TaskRunner(private val service: GameAccessibilityService) {
             }
         }
 
+        // 登录后确认在首页（含弹窗关闭 + goHomeFast 兜底）
         service.updateStatus("等待进入游戏...")
         service.log("等待进入游戏主界面...")
-        var homeReady = false
-        for (i in 1..30) {
-            delay(1000)
-            if (homePage.isCurrentPage()) {
-                homeReady = true
-                break
-            }
-        }
+        val homeReady = homePage.confirmAtHome()
         if (!homeReady) {
-            service.log("⚠️ 等待首页超时，尝试继续")
+            service.log("⚠️ confirmAtHome 失败，尝试继续")
         } else {
             service.log("✅ 已进入游戏主界面")
         }
@@ -717,8 +718,8 @@ class TaskRunner(private val service: GameAccessibilityService) {
                 return false
             }
 
-            service.log("等待进入首页...")
-            if (!homePage.goHome()) {
+            service.log("确认在首页 + 关闭弹窗（登录后）...")
+            if (!homePage.confirmAtHome()) {
                 service.log("⚠️ 进入首页超时，尝试继续")
             }
 

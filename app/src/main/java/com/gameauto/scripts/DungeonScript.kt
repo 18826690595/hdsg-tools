@@ -351,11 +351,7 @@ class DungeonScript(private val service: GameAccessibilityService) {
                 return false
             }
             saviorPage.goGames()
-
-            for (index in 0 until count){
-                val speed = if (index > 0) 1.8f else 1.9f
-                saviorPage.play(speed=speed)
-            }
+            saviorPage.playFullGame(count = count)
 
             true
         } catch (ce: CancellationException) {

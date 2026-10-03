@@ -423,6 +423,7 @@ abstract class BasePage(
         val confirm = clickImageOpencv(
             templateFileName = TEMPLATE_CONFIRM,
             region = null,
+            verifyDisappear = true,
             threshold = 0.8f
         )
 
@@ -432,6 +433,9 @@ abstract class BasePage(
         }
         return false
     }
+
+
+
 
 
 
@@ -1572,11 +1576,11 @@ abstract class BasePage(
      */
     suspend fun goAcquire(): Boolean {
         Log.d(TAG, "获得奖励弹窗操作")
-        delay(500)
         // 点击祭祀入口
         val confirm = clickImageOpencv(
             templateFileName = TEMPLATE_ACQUIRE,
             region = null,
+            verifyDisappear = true,
             threshold = 0.8f
         )
 

@@ -76,7 +76,7 @@ class EmailPage(
             maxRetries = 3,
             recoveryAction = { 
                 // 如果领取失败，尝试重新进入邮件页面
-                homePage.goHome()
+                homePage.returnToHome()
                 homePage.enterEmail()
             }
         )
@@ -98,7 +98,7 @@ class EmailPage(
             verify = { true }, // 简化验证
             maxRetries = 3,
             recoveryAction = { 
-                homePage.goHome()
+                homePage.returnToHome()
                 homePage.enterEmail()
             }
         )
@@ -178,7 +178,7 @@ class EmailPage(
         delay(1000)
         
         // 确保在首页
-        homePage.goHome()
+        homePage.returnToHome()
         
         return homePage
     }

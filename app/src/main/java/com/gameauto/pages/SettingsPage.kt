@@ -84,17 +84,26 @@ class SettingsPage(service: GameAccessibilityService) : BasePage(service) {
             threshold = 0.8f
         )
 
-        // 点击切换账号按钮
-        val confirm = clickImageOpencv(
-            templateFileName = TEMPLATE_LOGOUT_BTN,
-            region = LOGOUT_REGION,
-            threshold = 0.8f
-        )
+        if (clicked) {
+            Log.d(TAG, "✅ 点击设置成功")
+            // 点击切换账号按钮
+            val confirm = clickImageOpencv(
+                templateFileName = TEMPLATE_LOGOUT_BTN,
+                region = LOGOUT_REGION,
+                verifyDisappear = true,
+                threshold = 0.8f
+            )
 
-        if (confirm) {
-            Log.d(TAG, "✅ 退出登录成功")
+            if (confirm) {
+                Log.d(TAG, "✅ 退出登录成功")
+                return true
+            }
+
             return true
         }
+
+
+
 
         Log.w(TAG, "退出登录失败")
         return false
