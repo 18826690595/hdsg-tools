@@ -290,7 +290,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
      * - 再确认在首页
      * - 这是唯一会彻底关弹窗的地方；后续 returnToHome 只做快速处理
      */
-    suspend fun confirmAtHome(popupTimeoutMs: Long = 5000L): Boolean {
+    suspend fun confirmAtHome(popupTimeoutMs: Long = 3000L): Boolean {
         Log.d(TAG, "confirmAtHome: 登录后确认首页 + 持续关弹窗 ${popupTimeoutMs}ms")
 
         if (!goHomeFast()) {
@@ -308,7 +308,7 @@ class HomePage(service: GameAccessibilityService) : BasePage(service) {
         if (!isAtHome()) {
             Log.w(TAG, "⚠️ confirmAtHome: 关弹窗后又不在首页了")
             goHomeFast()
-            closePopup(timeout = 2000L)
+            closePopup(timeout = 1000L)
         }
 
         return true

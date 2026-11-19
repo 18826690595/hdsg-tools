@@ -221,7 +221,7 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
         }
 
         var index = 0
-        while (index < 7) {
+        while (index < 17) {
             // 1. 尝试跳过战斗
             if (goJzPss()) {
                 continue
@@ -243,7 +243,7 @@ class BattlePage(service: GameAccessibilityService) : BasePage(service) {
                 var rewardCount = 0
                 while (rewardCount < 30) {
                     coroutineContext.ensureActive()
-                    // 点击出战按钮
+                    // 点击领取
                     val okReceive = clickImageOpencv(
                         templateFileName = TEMPLATE_OK_RECEIVE,
                         region = null,

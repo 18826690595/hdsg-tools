@@ -1437,7 +1437,7 @@ abstract class BasePage(
         region: ImageUtilsOpencv.Region? = null,
         threshold: Float = 0.8f,
         timeoutMs: Long = 3000,
-        intervalMs: Long = 200,
+        intervalMs: Long = 50,
         stabilityFrames: Int = 3,
         stabilityTolerance: Int = 5,
         verifyDisappear: Boolean = false,

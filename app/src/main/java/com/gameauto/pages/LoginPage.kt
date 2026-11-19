@@ -630,6 +630,7 @@ class LoginPage(service: GameAccessibilityService) : BasePage(service) {
         }
 
         Log.d(TAG, "========== 登录流程结束 ==========")
+        delay(3000)
         return true
     }
 }
